@@ -2,6 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { PROTOCOL_VERSION } from '../../packages/adapter-bridge/src/version.ts';
 import { KEY_THEMES as THEME_LIST } from '../../packages/core/src/key-theme.ts';
+import { LANGUAGES as LANGUAGE_LIST } from '../../packages/core/src/language.ts';
 
 /** How long the panel waits for the deck's state, and for the result of a click. */
 const DECK_WAIT_MS = 2000;
@@ -15,6 +16,8 @@ const OPEN_WAIT_MS = 3000;
 const PANEL_VIEW_GAP_MS = 5000;
 /** The key themes the panel's Theme select may set (B's `KeyTheme`). */
 const KEY_THEMES = new Set(THEME_LIST);
+/** The languages the panel's Language select may set (core's `Language`). */
+const LANGUAGES = new Set(LANGUAGE_LIST);
 /** What the panel may ask A to log about its own lifecycle (never content). */
 const PANEL_LOG_EVENTS = new Set(['setup', 'abort']);
 
@@ -148,6 +151,17 @@ export function createPanelApi(
       if (bridge.status().state !== 'connected' || !current()?.appearance)
         return { ok: false, reason: 'offline' };
       bridge.send({ v: PROTOCOL_VERSION, type: 'setAppearance', keyTheme });
+      return { ok: true };
+    },
+    /**
+     * The panel's Language select: B stores the language of the keys and the panel and pushes `deckState` with it
+     * (no answer). Only to a B whose appearance names a language, so an older B is never sent a field it drops.
+     */
+    language: ({ language } = {}) => {
+      if (!LANGUAGES.has(language)) return { ok: false, reason: 'unknownLanguage' };
+      if (bridge.status().state !== 'connected' || !current()?.appearance?.language)
+        return { ok: false, reason: 'offline' };
+      bridge.send({ v: PROTOCOL_VERSION, type: 'setAppearance', language });
       return { ok: true };
     },
     /** The panel says whether deck taps should select keys in it. */

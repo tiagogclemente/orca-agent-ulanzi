@@ -642,14 +642,57 @@ function statusSummary({ state, deck, seen, tracked, ago, versionNote = null }) 
 
 /** The status bar button's id in the manifest (`contributes.statusBarItems`). */
 const STATUS_ITEM = 'deck';
-const OPEN_TIP =
-  'Open Agent Deck: the panel to map terminal panes to Ulanzi deck keys (shortcut: Cmd+Option+U, Ctrl+Alt+U on Windows and Linux)';
+const SERVICE_START = 'systemctl --user start orca-agent-ulanzi';
+const SHORTCUT = 'Cmd+Option+U, Ctrl+Alt+U';
+
+/** The status bar button's texts per language (the deck's `appearance.language`; English when B names none). */
+const TEXT = {
+  en: {
+    update: 'Update Agent Deck',
+    updateTip: 'The Orca plugin and the deck service are from different releases: update both',
+    offline: 'Deck offline',
+    offlineTip: `Agent Deck: the deck service is not running (${SERVICE_START})`,
+    noDeck: 'No Ulanzi deck',
+    noDeckTip: 'Agent Deck: the deck service shows no Ulanzi deck with Agent Deck keys',
+    urgent: (n) => `${n} need you`,
+    urgentTip: (n) =>
+      `Agent Deck: ${n === 1 ? '1 pane needs' : `${n} panes need`} you. Click to open the panel`,
+    openTip: `Open Agent Deck: the panel to map terminal panes to Ulanzi deck keys (shortcut: ${SHORTCUT} on Windows and Linux)`,
+  },
+  pt: {
+    update: 'Atualize o Agent Deck',
+    updateTip: 'O plugin do Orca e o serviço do deck são de versões diferentes: atualize os dois',
+    offline: 'Deck offline',
+    offlineTip: `Agent Deck: o serviço do deck não está rodando (${SERVICE_START})`,
+    noDeck: 'Sem deck Ulanzi',
+    noDeckTip:
+      'Agent Deck: o serviço do deck não mostra nenhum deck Ulanzi com teclas do Agent Deck',
+    urgent: (n) => (n === 1 ? '1 precisa de você' : `${n} precisam de você`),
+    urgentTip: (n) =>
+      `Agent Deck: ${n === 1 ? '1 terminal precisa' : `${n} terminais precisam`} de você. Clique para abrir o painel`,
+    openTip: `Abrir o Agent Deck: o painel que liga terminais às teclas do deck Ulanzi (atalho: ${SHORTCUT} no Windows e Linux)`,
+  },
+  es: {
+    update: 'Actualice Agent Deck',
+    updateTip:
+      'El plugin de Orca y el servicio del deck son de versiones distintas: actualice ambos',
+    offline: 'Deck sin conexión',
+    offlineTip: `Agent Deck: el servicio del deck no está en ejecución (${SERVICE_START})`,
+    noDeck: 'Sin deck Ulanzi',
+    noDeckTip:
+      'Agent Deck: el servicio del deck no muestra ningún deck Ulanzi con teclas de Agent Deck',
+    urgent: (n) => (n === 1 ? '1 te necesita' : `${n} te necesitan`),
+    urgentTip: (n) =>
+      `Agent Deck: ${n === 1 ? '1 terminal te necesita' : `${n} terminales te necesitan`}. Haga clic para abrir el panel`,
+    openTip: `Abrir Agent Deck: el panel que asigna terminales a las teclas del deck Ulanzi (atajo: ${SHORTCUT} en Windows y Linux)`,
+  },
+};
 
 /**
  * The status bar button (`contributes.statusBarItems`, id `deck`): it always runs Open panel (the Agent Deck
  * panel), and its text says when that cannot work, else how many panes need you (`urgent`, what the Attention key
- * counts). Null while connecting, so a reconnect does not flicker. `deckConnected` and `urgent` are from the last
- * `deckState` of this connection; before one, `deckConnected` is what `helloAck` said.
+ * counts). Null while connecting, so a reconnect does not flicker. `deckConnected`, `urgent` and `language` are from
+ * the last `deckState` of this connection; before one, `deckConnected` is what `helloAck` said.
  */
 function statusBarItem(status) {
   const item = itemFor(status);
@@ -660,40 +703,25 @@ function statusBarItem(status) {
   return { ...rest, icon: bell ? 'bell' : 'link' };
 }
 
-function itemFor({ state, deck, versionNote = null, deckConnected = null, urgent = 0 }) {
-  if (versionNote)
-    return {
-      text: 'Update Agent Deck',
-      tone: 'warning',
-      tooltip: 'The Orca plugin and the deck service are from different releases: update both',
-    };
+function itemFor({ state, deck, versionNote = null, deckConnected = null, urgent = 0, language }) {
+  const t = TEXT[language] ?? TEXT.en;
+  if (versionNote) return { text: t.update, tone: 'warning', tooltip: t.updateTip };
   if (state === 'connecting') return null;
-  if (state !== 'connected')
-    return {
-      text: 'Deck offline',
-      tone: 'warning',
-      tooltip:
-        'Agent Deck: the deck service is not running (systemctl --user start orca-agent-ulanzi)',
-    };
+  if (state !== 'connected') return { text: t.offline, tone: 'warning', tooltip: t.offlineTip };
   if (!(deckConnected ?? deck?.connected ?? false))
-    return {
-      text: 'No Ulanzi deck',
-      tone: 'warning',
-      tooltip: 'Agent Deck: the deck service shows no Ulanzi deck with Agent Deck keys',
-    };
+    return { text: t.noDeck, tone: 'warning', tooltip: t.noDeckTip };
   if (urgent > 0)
-    return {
-      text: `${urgent} need you`,
-      tone: 'warning',
-      tooltip: `Agent Deck: ${urgent === 1 ? '1 pane needs' : `${urgent} panes need`} you. Click to open the panel`,
-      bell: true,
-    };
-  return { text: 'Agent Deck', tone: 'neutral', tooltip: OPEN_TIP };
+    return { text: t.urgent(urgent), tone: 'warning', tooltip: t.urgentTip(urgent), bell: true };
+  return { text: 'Agent Deck', tone: 'neutral', tooltip: t.openTip };
 }
 
 /** The key look: today's flat keys (classic) or one of the framed themes. */
 const KeyTheme = { Classic: 'classic', Graphite: 'graphite', Jewel: 'jewel' };
 const KEY_THEMES$1 = [KeyTheme.Classic, KeyTheme.Graphite, KeyTheme.Jewel];
+
+/** The languages the deck keys and the Orca panel are written in. English is the one the logic produces. */
+const Language = { English: 'en', Portuguese: 'pt', Spanish: 'es' };
+const LANGUAGES$1 = [Language.English, Language.Portuguese, Language.Spanish];
 
 // The Agent Deck panel's calls into the worker (deck.get, deck.assign, ...) and the push that tells it the link is gone.
 
@@ -709,6 +737,8 @@ const OPEN_WAIT_MS = 3000;
 const PANEL_VIEW_GAP_MS = 5000;
 /** The key themes the panel's Theme select may set (B's `KeyTheme`). */
 const KEY_THEMES = new Set(KEY_THEMES$1);
+/** The languages the panel's Language select may set (core's `Language`). */
+const LANGUAGES = new Set(LANGUAGES$1);
 /** What the panel may ask A to log about its own lifecycle (never content). */
 const PANEL_LOG_EVENTS = new Set(['setup', 'abort']);
 
@@ -842,6 +872,17 @@ function createPanelApi(
       if (bridge.status().state !== 'connected' || !current()?.appearance)
         return { ok: false, reason: 'offline' };
       bridge.send({ v: PROTOCOL_VERSION, type: 'setAppearance', keyTheme });
+      return { ok: true };
+    },
+    /**
+     * The panel's Language select: B stores the language of the keys and the panel and pushes `deckState` with it
+     * (no answer). Only to a B whose appearance names a language, so an older B is never sent a field it drops.
+     */
+    language: ({ language } = {}) => {
+      if (!LANGUAGES.has(language)) return { ok: false, reason: 'unknownLanguage' };
+      if (bridge.status().state !== 'connected' || !current()?.appearance?.language)
+        return { ok: false, reason: 'offline' };
+      bridge.send({ v: PROTOCOL_VERSION, type: 'setAppearance', language });
       return { ok: true };
     },
     /** The panel says whether deck taps should select keys in it. */
@@ -1040,7 +1081,7 @@ async function activate(orca) {
   // Orca before 1.4.248 has no status bar for plugins; the button is a convenience, never an error.
   const canShowItem = orca.host?.has?.('statusBar.update') === true;
   let shownItem = '';
-  let lastDeck = { session: -1, connected: null, urgent: 0 };
+  let lastDeck = { session: -1, connected: null, urgent: 0, language: undefined };
   /**
    * Whether the deck service shows a device: the last `deckState` of this connection, else what `helloAck` said.
    * `helloAck` alone goes stale when the deck connects (or goes) after the handshake.
@@ -1052,7 +1093,12 @@ async function activate(orca) {
   const updateItem = () => {
     if (!canShowItem) return;
     const urgent = lastDeck.session === bridge.status().session ? lastDeck.urgent : 0;
-    const item = statusBarItem({ ...bridge.status(), deckConnected: deckConnected(), urgent });
+    const item = statusBarItem({
+      ...bridge.status(),
+      deckConnected: deckConnected(),
+      urgent,
+      language: lastDeck.language,
+    });
     const sig = JSON.stringify(item);
     if (!item || sig === shownItem) return;
     shownItem = sig;
@@ -1080,6 +1126,7 @@ async function activate(orca) {
           session: bridge.status().session,
           connected: msg.connected === true,
           urgent: Number.isInteger(msg.attention?.urgent) ? msg.attention.urgent : 0,
+          language: msg.appearance?.language,
         };
         updateItem();
       }
@@ -1108,6 +1155,7 @@ async function activate(orca) {
   orca.panels?.handle?.('deck.unmap', (input) => panelApi.unmap(input ?? {}));
   orca.panels?.handle?.('deck.panelSelect', (input) => panelApi.select(input?.on));
   orca.panels?.handle?.('deck.theme', (input) => panelApi.theme(input ?? {}));
+  orca.panels?.handle?.('deck.language', (input) => panelApi.language(input ?? {}));
   orca.panels?.handle?.('deck.panelView', (input) => panelApi.view(input?.on));
   orca.panels?.handle?.('deck.panelLog', (input) => panelApi.panelLog(input?.event));
   const seen = { status: 0, forwarded: 0, lastAt: 0, wokeAt: Date.now() };

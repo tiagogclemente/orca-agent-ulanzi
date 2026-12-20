@@ -136,6 +136,11 @@ describe('bridge protocol v2', () => {
       parseFromB({ ...deck, appearance: { keyTheme: 'neon', highContrast: false } }),
     ).toThrow();
     expect(() => parseFromA({ v, type: 'setAppearance', keyTheme: 'neon' })).toThrow();
-    expect(() => parseFromA({ v, type: 'setAppearance' })).toThrow();
+    expect(parseFromA({ v, type: 'setAppearance', language: 'pt' })).toEqual({
+      v,
+      type: 'setAppearance',
+      language: 'pt',
+    });
+    expect(() => parseFromA({ v, type: 'setAppearance', language: 'fr' })).toThrow();
   });
 });

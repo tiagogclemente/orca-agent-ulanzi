@@ -3,7 +3,10 @@ import { join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import {
   KeyTheme,
+  LANGUAGES,
+  Language,
   attentionInfo,
+  deckText,
   renderInfoKey,
   renderKey,
   statusInfo,
@@ -157,25 +160,38 @@ export const LEGEND: { state: DeckState; caption: string; focused?: boolean }[] 
 export const legendFile = (theme: KeyTheme, e: (typeof LEGEND)[number]): string =>
   `${theme}-${e.focused ? 'focused' : e.state}.png`;
 
-/** One small key per legend state and theme, for the Agent Deck panel (orca-plugin/images/legend). */
+/**
+ * One small key per legend state, theme and language, for the Agent Deck panel: English in orca-plugin/images/legend,
+ * the other languages in a folder of their own (`legend/pt`), as the panel builds the path.
+ */
 function legend(): void {
-  const dir = join(IMAGES, 'legend');
-  mkdirSync(dir, { recursive: true });
-  for (const theme of [KeyTheme.Classic, KeyTheme.Graphite, KeyTheme.Jewel])
-    for (const e of LEGEND) {
-      const svg = renderKey(
-        { state: e.state, label: '', line2: e.caption, focused: e.focused ?? false },
-        { size: 144, theme },
-      );
-      const png = new Resvg(svg, {
-        fitTo: { mode: 'width', value: 96 },
-        font: { loadSystemFonts: true },
-      })
-        .render()
-        .asPng();
-      writeFileSync(join(dir, legendFile(theme, e)), png);
-    }
+  for (const lang of LANGUAGES) {
+    const dir = join(IMAGES, 'legend', lang === Language.English ? '' : lang);
+    mkdirSync(dir, { recursive: true });
+    for (const theme of [KeyTheme.Classic, KeyTheme.Graphite, KeyTheme.Jewel])
+      for (const e of LEGEND) legendKey(join(dir, legendFile(theme, e)), theme, e, lang);
+  }
   console.log('wrote orca-plugin/images/legend');
+}
+
+/** One legend picture: the key of `e` in `theme`, its caption in `lang`, 96 px wide. */
+function legendKey(
+  path: string,
+  theme: KeyTheme,
+  e: (typeof LEGEND)[number],
+  lang: Language,
+): void {
+  const svg = renderKey(
+    { state: e.state, label: '', line2: deckText(e.caption, lang), focused: e.focused ?? false },
+    { size: 144, theme },
+  );
+  const png = new Resvg(svg, {
+    fitTo: { mode: 'width', value: 96 },
+    font: { loadSystemFonts: true },
+  })
+    .render()
+    .asPng();
+  writeFileSync(path, png);
 }
 
 /**

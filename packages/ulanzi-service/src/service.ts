@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { Resvg } from '@resvg/resvg-js';
-import { DeckController, MappingStore, MemoryStorage } from '@orca-agent-deck/core';
+import {
+  DEFAULT_LANGUAGE,
+  DeckController,
+  MappingStore,
+  MemoryStorage,
+  deckText,
+  type Language,
+} from '@orca-agent-deck/core';
 import { makeExec } from '@orca-agent-deck/adapter-cli';
 import {
   RuntimeClient,
@@ -37,14 +44,35 @@ export const blankPng = (size: number): Buffer =>
     .render()
     .asPng();
 
-/** The Back key of a daemon page, 144 units wide: an arrow and "Back", in the Graphite colours of the other keys. */
-export const BACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144"><rect width="144" height="144" fill="#202124"/><path d="M62 46 L38 70 L62 94 M40 70 H104" fill="none" stroke="#c9ccd1" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><text x="72" y="126" text-anchor="middle" font-family="Helvetica, Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="20" font-weight="700" fill="#c9ccd1">Back</text></svg>`;
+/**
+ * The Back key of a daemon page, 144 units wide: an arrow and `label`, in the Graphite colours of the other keys.
+ * `label` is a fixed word from core's `deckText`, so it needs no escaping.
+ */
+export const backSvg = (label: string): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144"><rect width="144" height="144" fill="#202124"/><path d="M62 46 L38 70 L62 94 M40 70 H104" fill="none" stroke="#c9ccd1" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><text x="72" y="126" text-anchor="middle" font-family="Helvetica, Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="20" font-weight="700" fill="#c9ccd1">${label}</text></svg>`;
 
-/** The Back key as a PNG of `size` pixels. */
-export const backPng = (size: number): Buffer =>
-  new Resvg(BACK_SVG, { fitTo: { mode: 'width', value: size }, font: { loadSystemFonts: true } })
+/** The Back key in English, as the listing images show it. */
+export const BACK_SVG = backSvg('Back');
+
+/** The Back key as a PNG of `size` pixels, its word in `lang`. */
+export const backPng = (size: number, lang: Language = DEFAULT_LANGUAGE): Buffer =>
+  new Resvg(backSvg(deckText('Back', lang)), {
+    fitTo: { mode: 'width', value: size },
+    font: { loadSystemFonts: true },
+  })
     .render()
     .asPng();
+
+/** The Back key in the language `current` names when the page is written, drawn once per language. */
+export function backKey(current: () => Language): () => Buffer {
+  const drawn = new Map<Language, Buffer>();
+  return () => {
+    const lang = current();
+    let png = drawn.get(lang);
+    if (!png) drawn.set(lang, (png = backPng(196, lang)));
+    return png;
+  };
+}
 
 export interface RunOptions {
   config: ServiceConfig;
@@ -60,15 +88,18 @@ export interface RunningService {
   stop(): Promise<void>;
 }
 
-/** Builds the surface the config names. */
-export function makeSurface(o: RunOptions): Surface {
+/** Builds the surface the config names; `language` gives the word of a daemon page's Back key (English if absent). */
+export function makeSurface(
+  o: RunOptions,
+  language: () => Language = () => DEFAULT_LANGUAGE,
+): Surface {
   return o.config.driver === 'u-studio'
     ? new UStudioSurface(o.config.ustudio, { log: o.log })
     : new DaemonSurface({
         config: o.config.daemon,
         pressCommand: o.pressCommand,
         blank: blankPng(196),
-        back: backPng(196),
+        back: backKey(language),
         log: o.log,
       });
 }
@@ -79,11 +110,11 @@ export function makeSurface(o: RunOptions): Surface {
  */
 export async function runService(o: RunOptions): Promise<RunningService> {
   const log = o.log;
-  const surface = makeSurface(o);
   const settings = new GlobalSettings();
   const appearance = new AppearanceState(settings);
   settings.attach(readSettings(), (all) => writeSettings(all));
   appearance.load();
+  const surface = makeSurface(o, () => appearance.current.language);
   const globals = settings.get() as { hostAliases?: Record<string, string> };
 
   const runtime = new RuntimeClient();
@@ -201,7 +232,10 @@ export async function runService(o: RunOptions): Promise<RunningService> {
     if (m.type === 'holdResult') return void holdWaits.get(m.requestId)?.(m.action);
     if (m.type === 'setAppearance')
       return void appearance
-        .set({ keyTheme: m.keyTheme })
+        .set({
+          ...(m.keyTheme ? { keyTheme: m.keyTheme } : {}),
+          ...(m.language ? { language: m.language } : {}),
+        })
         .then(() => pushDeck())
         .catch(logFailure('appearance'));
     if (m.type === 'panelSelect') {

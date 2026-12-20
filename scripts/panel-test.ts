@@ -16,7 +16,7 @@ try {
   process.exit(2);
 }
 const stage = mkdtempSync(join(tmpdir(), 'panel-test-stage-'));
-for (const f of ['panel.jsx', 'orca-plugin.json'])
+for (const f of ['panel.jsx', 'panel-text.mjs', 'orca-plugin.json'])
   copyFileSync(join(root, 'orca-plugin', f), join(stage, f));
 cpSync(join(root, 'orca-plugin/images'), join(stage, 'orca-plugin/images'), { recursive: true });
 copyFileSync(join(root, 'test/panel/panel.test.mjs'), join(stage, 'panel.test.mjs'));

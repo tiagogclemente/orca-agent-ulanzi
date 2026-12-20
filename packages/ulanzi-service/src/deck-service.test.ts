@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DeckController, InfoModel, SlotView } from '@orca-agent-deck/core';
 import { AppearanceState, GlobalSettings } from './appearance.ts';
 import { DeckService, type PanelPicker } from './deck-service.ts';
+import { PngRenderer } from './png.ts';
 import type { Surface, SurfaceEvent, SurfaceKey } from './surface.ts';
 
 /** A surface that keeps what it was asked to draw and lets the test fire key events. */
@@ -88,10 +89,34 @@ function make(panel?: PanelPicker) {
     attentionModel: () => info,
     ...(panel ? { panel } : {}),
   });
-  return { surface, c, svc };
+  return { surface, c, svc, appearance };
 }
 
 describe('DeckService', () => {
+  /** The logic writes English; the service draws the language picked in the panel, and English again after. */
+  it('draws the key texts in the language picked', async () => {
+    const drawn: string[] = [];
+    const spy = vi.spyOn(PngRenderer.prototype, 'render').mockImplementation(function (
+      svg: string,
+    ) {
+      drawn.push(svg);
+      return Buffer.from('PNG');
+    });
+    try {
+      const { svc, appearance: look } = make();
+      await look.set({ language: 'pt' });
+      svc.start();
+      await vi.waitFor(() => expect(drawn.some((d) => d.includes('trabalhando'))).toBe(true));
+      drawn.length = 0;
+      await look.set({ language: 'en' });
+      await svc.repaint();
+      expect(drawn.some((d) => d.includes('working'))).toBe(true);
+      expect(drawn.some((d) => d.includes('trabalhando'))).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('draws every key as a PNG of the key size', async () => {
     const { surface, svc } = make();
     svc.start();
