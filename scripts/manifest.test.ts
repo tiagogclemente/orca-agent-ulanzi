@@ -59,3 +59,32 @@ it('every legend picture exists in every theme and language', () => {
         expect(existsSync(join(root, file)), file).toBe(true);
       }
 });
+
+/**
+ * The release tag is v<version of orca-plugin.json> (scripts/ci/release-tag.sh): every file that states the version
+ * says the same, and the CHANGELOG has its section, so a release is raised in one go.
+ */
+it('every file states the same version, and the CHANGELOG has its section', () => {
+  const json = (file: string) =>
+    JSON.parse(readFileSync(join(root, file), 'utf8')) as { version?: string; Version?: string };
+  const version = json('orca-plugin.json').version ?? '';
+  expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+  for (const file of [
+    'orca-plugin/orca-plugin.json',
+    'package.json',
+    'packages/ulanzi-service/package.json',
+    'packages/ustudio-plugin/package.json',
+  ])
+    expect(json(file).version, file).toBe(version);
+  expect(
+    json('packages/ustudio-plugin/com.ulanzi.ulanzistudio.orcaagent.ulanziPlugin/manifest.json')
+      .Version,
+  ).toBe(version);
+  expect(readFileSync(join(root, 'orca-plugin/src/version.mjs'), 'utf8')).toContain(`'${version}'`);
+  expect(readFileSync(join(root, 'packages/ustudio-plugin/src/app.mjs'), 'utf8')).toContain(
+    `ustudio ${version}`,
+  );
+  expect(readFileSync(join(root, 'CHANGELOG.md'), 'utf8')).toMatch(
+    new RegExp(`^## \\[${version.replaceAll('.', '\\.')}\\]`, 'm'),
+  );
+});
