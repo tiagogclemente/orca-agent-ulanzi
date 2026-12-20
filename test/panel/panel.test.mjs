@@ -718,6 +718,59 @@ test('no Theme select before B reports the stored theme, or for a Stream Deck pl
   await view.unmount();
 });
 
+test('the Language select shows the stored language, sends a pick and the panel speaks it', async () => {
+  const sent = [];
+  const look = (language) =>
+    deckOf(5, 3, { appearance: { keyTheme: 'graphite', highContrast: false, language } });
+  const host = mockHost({
+    requests: {
+      'deck.get': () => ({ status: 'ok', deck: look('en') }),
+      'deck.language': (input) => (sent.push(input.language), { ok: true }),
+      'deck.panelSelect': () => ({ ok: true }),
+      'deck.panelView': () => ({ ok: true }),
+      'deck.panelLog': () => ({ ok: true }),
+    },
+  });
+  const view = await mount(panel, { host });
+  assert.equal(view.valueOf({ label: 'Language' }), 'en');
+  assert.ok(view.find({ text: 'Refresh' }));
+  await view.select({ label: 'Language' }, 'pt');
+  assert.deepEqual(sent, ['pt']);
+  // The pick speaks at once, before B's push confirms it.
+  assert.equal(view.valueOf({ label: 'Idioma' }), 'pt');
+  assert.ok(view.find({ text: 'Atualizar' }));
+  assert.ok(view.find({ label: 'Tema' }));
+  await view.post('deck.changed', { status: 'ok', deck: look('pt') });
+  await view.post('deck.changed', { status: 'ok', deck: look('es') });
+  assert.equal(view.valueOf({ label: 'Idioma' }), 'es');
+  assert.ok(view.find({ text: 'Te necesita' }));
+  const pictures = view.findAll({ type: 'Image' }).map((i) => String(i.props?.src ?? i.src));
+  assert.equal(pictures.length, 9);
+  assert.ok(pictures.every((src) => src.startsWith('orca-plugin/images/legend/es/graphite-')));
+  assert.deepEqual(view.errors, []);
+  await view.unmount();
+});
+
+test("no Language select for a deck service without a language; the panel speaks Orca's language", async () => {
+  const host = mockHost({
+    requests: {
+      'deck.get': () => ({
+        status: 'ok',
+        deck: deckOf(5, 3, { appearance: { keyTheme: 'graphite', highContrast: false } }),
+      }),
+      'deck.panelSelect': () => ({ ok: true }),
+      'deck.panelView': () => ({ ok: true }),
+      'deck.panelLog': () => ({ ok: true }),
+    },
+  });
+  const view = await mount(panel, { host, locale: 'pt-BR' });
+  assert.ok(!view.find({ label: 'Idioma' }));
+  assert.ok(view.find({ label: 'Tema' }));
+  assert.ok(view.find({ text: 'Precisa de você' }));
+  assert.deepEqual(view.errors, []);
+  await view.unmount();
+});
+
 test('the key colours legend shows the theme in use, follows a change and folds while a key is open', async () => {
   const look = (keyTheme) => deckOf(5, 3, { appearance: { keyTheme, highContrast: false } });
   const host = mockHost({

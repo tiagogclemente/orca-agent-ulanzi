@@ -103,7 +103,7 @@ export default async function activate(orca) {
   // Orca before 1.4.248 has no status bar for plugins; the button is a convenience, never an error.
   const canShowItem = orca.host?.has?.('statusBar.update') === true;
   let shownItem = '';
-  let lastDeck = { session: -1, connected: null, urgent: 0 };
+  let lastDeck = { session: -1, connected: null, urgent: 0, language: undefined };
   /**
    * Whether the deck service shows a device: the last `deckState` of this connection, else what `helloAck` said.
    * `helloAck` alone goes stale when the deck connects (or goes) after the handshake.
@@ -115,7 +115,12 @@ export default async function activate(orca) {
   const updateItem = () => {
     if (!canShowItem) return;
     const urgent = lastDeck.session === bridge.status().session ? lastDeck.urgent : 0;
-    const item = statusBarItem({ ...bridge.status(), deckConnected: deckConnected(), urgent });
+    const item = statusBarItem({
+      ...bridge.status(),
+      deckConnected: deckConnected(),
+      urgent,
+      language: lastDeck.language,
+    });
     const sig = JSON.stringify(item);
     if (!item || sig === shownItem) return;
     shownItem = sig;
@@ -143,6 +148,7 @@ export default async function activate(orca) {
           session: bridge.status().session,
           connected: msg.connected === true,
           urgent: Number.isInteger(msg.attention?.urgent) ? msg.attention.urgent : 0,
+          language: msg.appearance?.language,
         };
         updateItem();
       }
@@ -171,6 +177,7 @@ export default async function activate(orca) {
   orca.panels?.handle?.('deck.unmap', (input) => panelApi.unmap(input ?? {}));
   orca.panels?.handle?.('deck.panelSelect', (input) => panelApi.select(input?.on));
   orca.panels?.handle?.('deck.theme', (input) => panelApi.theme(input ?? {}));
+  orca.panels?.handle?.('deck.language', (input) => panelApi.language(input ?? {}));
   orca.panels?.handle?.('deck.panelView', (input) => panelApi.view(input?.on));
   orca.panels?.handle?.('deck.panelLog', (input) => panelApi.panelLog(input?.event));
   const seen = { status: 0, forwarded: 0, lastAt: 0, wokeAt: Date.now() };

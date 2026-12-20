@@ -5,12 +5,13 @@
 // bare grid. While the panel is in view, a tap on a deck key opens that key here, also before any key was chosen.
 // Orca draws this tree with its own controls (ui: "components", no build step). The deck is plugin B's: this
 // panel only asks plugin A (main.mjs) for its state (`deck.get`, and `deck.changed` pushes) and sends choices
-// (`deck.assign`, `deck.unmap`, `deck.panelSelect`, `deck.theme`).
+// (`deck.assign`, `deck.unmap`, `deck.panelSelect`, `deck.theme`, `deck.language`). Its texts are in panel-text.mjs.
 import {
   atom,
   Box,
   Button,
   Collapsible,
+  env,
   Heading,
   Image,
   Input,
@@ -25,6 +26,7 @@ import {
   Stack,
   Text,
 } from 'orca';
+import { LANGUAGE_OPTIONS, languageOf, textFor } from './panel-text.mjs';
 
 /** `{ status: 'ok' | 'offline' | 'update', deck? }` as plugin A last answered; null until it does. */
 const view = atom(null);
@@ -43,25 +45,23 @@ const THEMES = [
   { value: 'graphite', label: 'Graphite' },
   { value: 'jewel', label: 'Jewel' },
 ];
-const REASONS = {
-  noFocusedPane:
-    'No pane is focused in Orca (it reports none on a paired server): click a terminal, or pick a pane below.',
-  noSuchPane: 'That pane is gone. Pick another one.',
-  deckOffline: 'The Ulanzi deck is not connected.',
-  noSuchKey: 'That key is not on the deck any more.',
-  occupied: 'That key already shows a pane.',
-  timeout: 'The deck service did not answer.',
-  offline: 'The deck service is not running.',
-  update: 'Update the deck service: it is older than this one.',
-};
+/** The language just picked in the Language select, spoken until B's deck carries it (or a moment passes). */
+const languagePicked = atom(null);
+
+/**
+ * The texts of the language the panel speaks: one just picked, else the one the deck service stores, else Orca's own
+ * when the panel speaks it, else English.
+ */
+function texts() {
+  const picked = read(languagePicked);
+  const fresh = picked && Date.now() - picked.at < THEME_PICK_MS ? picked.value : null;
+  return textFor(fresh ?? read(view)?.deck?.appearance?.language ?? languageOf(env?.locale));
+}
+
 /** A request that never got a result: the Orca plugin did not answer, or it failed. */
-const failed = (e) =>
-  `The Orca plugin did not answer (${String(e?.message ?? e).slice(0, 80) || 'no reason given'}). Try Refresh.`;
-const DONE = {
-  mapped: 'assigned',
-  moved: 'moved here (the pane was on another key)',
-  unmapped: 'emptied',
-};
+const failed = (e) => texts().failed(String(e?.message ?? e).slice(0, 80));
+/** Why a request was refused, in words. */
+const refused = (reason) => texts().reasons[reason] ?? texts().notDone(reason);
 
 /** The Stream Deck SDK's device type numbers, as the deck frame carries them. */
 const MODELS = {
@@ -74,7 +74,7 @@ const MODELS = {
   11: 'Virtual Stream Deck',
   13: 'Stream Deck + XL',
 };
-const modelName = (m) => MODELS[m] ?? (m && Number.isNaN(Number(m)) ? m : 'Ulanzi deck');
+const modelName = (m) => MODELS[m] ?? (m && Number.isNaN(Number(m)) ? m : texts().ulanziDeck);
 
 /** The panel fits the sidebar and only the pane list scrolls: it takes the free height, down to this floor. */
 const PANE_LIST_MIN_PX = 120;
@@ -129,12 +129,8 @@ async function act(name, input, key) {
   set(busy, true);
   try {
     const r = await plugin.request(name, input);
-    set(
-      note,
-      r.ok
-        ? `Key ${key} ${DONE[r.action] ?? 'assigned'}.`
-        : (REASONS[r.reason] ?? `Not done (${r.reason}).`),
-    );
+    const t = texts();
+    set(note, r.ok ? t.keyDone(key, t.done[r.action] ?? t.done.mapped) : refused(r.reason));
   } catch (e) {
     set(note, failed(e));
   } finally {
@@ -227,6 +223,8 @@ export function setup(ctx) {
       set(view, payload);
       // B's deck now says what was picked: it speaks for the select again.
       if (payload?.deck?.appearance?.keyTheme === read(themePicked)?.value) set(themePicked, null);
+      if (payload?.deck?.appearance?.language === read(languagePicked)?.value)
+        set(languagePicked, null);
       if (payload?.status !== 'ok') set(picking, null);
     }),
     plugin.on('panel.opened', () => void showFocusedKey()),
@@ -244,7 +242,7 @@ function Theme({ appearance }) {
     picked && Date.now() - picked.at < THEME_PICK_MS ? picked.value : appearance.keyTheme;
   return (
     <Select
-      label="Theme"
+      label={texts().theme}
       value={value}
       options={THEMES}
       onChange={(keyTheme) => {
@@ -254,7 +252,7 @@ function Theme({ appearance }) {
           .then((r) => {
             if (r?.ok) return;
             set(themePicked, null);
-            set(note, REASONS[r?.reason] ?? `Not done (${r?.reason}).`);
+            set(note, refused(r?.reason));
           })
           .catch((e) => {
             set(themePicked, null);
@@ -266,29 +264,52 @@ function Theme({ appearance }) {
 }
 
 /**
- * What each key colour means, in the order of urgency. `file` names the key picture in orca-plugin/images/legend (drawn
+ * The language of the deck keys and of this panel, stored by the deck service with the theme. Drawn only once B
+ * reports a language: a deck service without it would drop the choice.
+ */
+function Language({ appearance }) {
+  const picked = read(languagePicked);
+  const value =
+    picked && Date.now() - picked.at < THEME_PICK_MS ? picked.value : appearance.language;
+  return (
+    <Select
+      label={texts().language}
+      value={value}
+      options={LANGUAGE_OPTIONS}
+      onChange={(language) => {
+        set(languagePicked, { value: language, at: Date.now() });
+        void plugin
+          .request('deck.language', { language })
+          .then((r) => {
+            if (r?.ok) return;
+            set(languagePicked, null);
+            set(note, refused(r?.reason));
+          })
+          .catch((e) => {
+            set(languagePicked, null);
+            set(note, failed(e));
+          });
+      }}
+    />
+  );
+}
+
+/**
+ * What each key colour means, in the order of urgency (its words in panel-text.mjs). Each names the key picture in orca-plugin/images/legend (drawn
  * by packages/ulanzi-service/scripts/showcase.ts with the deck's own renderer), one set per theme. An `Image` src is
  * read from the plugin root, the folder of the manifest Orca installed: the repository root (`orca-plugin.json`), so
  * the path starts with `orca-plugin/`. Load the plugin for development from the repository root too.
  */
 const LEGEND = [
-  {
-    file: 'needs_input',
-    title: 'Needs you',
-    meaning: 'Waiting for your input, such as a permission.',
-  },
-  {
-    file: 'awaiting_reply',
-    title: 'Asks you',
-    meaning: 'Asked you a question and waits for the answer.',
-  },
-  { file: 'error', title: 'Error', meaning: 'Stopped on an error.' },
-  { file: 'working', title: 'Working', meaning: 'Busy. Nothing for you to do.' },
-  { file: 'completed', title: 'Done', meaning: 'Finished its task.' },
-  { file: 'idle', title: 'Idle', meaning: 'Pane open, nothing running.' },
-  { file: 'cancelled', title: 'Stopped', meaning: 'The agent was stopped.' },
-  { file: 'unreachable', title: 'Host down', meaning: 'Its remote machine cannot be reached.' },
-  { file: 'focused', title: 'White frame', meaning: 'The pane selected in Orca now.' },
+  'needs_input',
+  'awaiting_reply',
+  'error',
+  'working',
+  'completed',
+  'idle',
+  'cancelled',
+  'unreachable',
+  'focused',
 ];
 const LEGEND_THEMES = new Set(['classic', 'graphite', 'jewel']);
 
@@ -300,23 +321,24 @@ function Legend({ keyTheme, open }) {
   const picked = read(themePicked);
   const shown = picked && Date.now() - picked.at < THEME_PICK_MS ? picked.value : keyTheme;
   const theme = LEGEND_THEMES.has(shown) ? shown : 'graphite';
+  const t = texts();
   return (
-    <Collapsible key={open ? 'open' : 'closed'} title="Key colours" defaultOpen={open}>
+    <Collapsible key={open ? 'open' : 'closed'} title={t.legendTitle} defaultOpen={open}>
       <Box gap="sm">
-        {LEGEND.map((e) => (
-          <Box key={e.file} direction="row" gap="sm" align="center">
+        {LEGEND.map((file) => (
+          <Box key={file} direction="row" gap="sm" align="center">
             <Image
-              src={`orca-plugin/images/legend/${theme}-${e.file}.png`}
+              src={`orca-plugin/images/legend/${t.code === 'en' ? '' : `${t.code}/`}${theme}-${file}.png`}
               alt=""
               size="xs"
               rounded
             />
             <Box minWidth={0}>
               <Text size="xs" weight="medium">
-                {e.title}
+                {t.legend[file][0]}
               </Text>
               <Text size="xs" muted>
-                {e.meaning}
+                {t.legend[file][1]}
               </Text>
             </Box>
           </Box>
@@ -327,10 +349,11 @@ function Legend({ keyTheme, open }) {
 }
 
 function Status({ v }) {
-  if (!v) return <Text muted>Asking the deck service...</Text>;
-  if (v.status !== 'ok') return <Text tone="warning">{REASONS[v.status]}</Text>;
+  const t = texts();
+  if (!v) return <Text muted>{t.asking}</Text>;
+  if (v.status !== 'ok') return <Text tone="warning">{t.reasons[v.status]}</Text>;
   const { deck } = v;
-  if (!deck.connected) return <Text tone="warning">{REASONS.deckOffline}</Text>;
+  if (!deck.connected) return <Text tone="warning">{t.reasons.deckOffline}</Text>;
   return (
     <Text muted size="xs" truncate>
       {modelName(deck.model)}
@@ -340,13 +363,6 @@ function Status({ v }) {
 
 const pick = (p) => ({ paneKey: p.paneKey, ...(p.hostId ? { hostId: p.hostId } : {}) });
 
-/** What a position that is not one of our Pane keys is, for its tooltip. */
-const OTHER_KINDS = {
-  status: 'the Agent Deck status key',
-  attention: 'the Agent Deck attention key',
-  other: 'not an Agent Deck key',
-};
-
 /**
  * Every position of the deck, rows x columns as on the deck, as equal keys that fill the width. Pane keys are buttons
  * (filled and in their state's colour when they show a pane, outlined when empty, ringed when selected); the other
@@ -355,6 +371,7 @@ const OTHER_KINDS = {
 function Grid({ deck }) {
   const working = read(busy);
   const open = read(picking);
+  const t = texts();
   const byKey = new Map(deck.keys.map((k) => [k.key, k]));
   const cells = deck.layout
     ? deck.layout.map((l) => ({ key: l.key, kind: l.kind, k: byKey.get(l.key) }))
@@ -384,13 +401,14 @@ function Grid({ deck }) {
                   variant={mapped ? 'solid' : pane ? 'outline' : 'ghost'}
                   tone={mapped ? (TONES[k.state] ?? 'neutral') : 'neutral'}
                   disabled={pane ? working : true}
-                  tooltip={
+                  tooltip={t.keyTip(
+                    key,
                     pane
                       ? mapped
-                        ? `Key ${key}: ${k.label} (${k.state})`
-                        : `Key ${key}: empty`
-                      : `Key ${key}: ${OTHER_KINDS[kind] ?? OTHER_KINDS.other}`
-                  }
+                        ? `${k.label} (${k.state})`
+                        : t.empty
+                      : (t.otherKinds[kind] ?? t.otherKinds.other),
+                  )}
                   onPress={() => {
                     openKey(open === key ? null : key);
                   }}
@@ -408,29 +426,32 @@ function Grid({ deck }) {
 
 /** The group a pane sits under, as the key settings list writes it: host > repo > branch. */
 function groupOf(p) {
-  const host = p.remote ? `Remote: ${p.host ?? 'unknown host'}` : 'This machine';
+  const t = texts();
+  const host = p.remote ? t.remote(p.host ?? t.unknownHost) : t.thisMachine;
   return [host, p.repo, p.branch].filter(Boolean).join(' > ');
 }
 
 /** What the row says under its name: the agent and the marks; the host is in the group header, the key in the badge. */
 function paneLine(p) {
+  const t = texts();
   const bits = [];
   if (p.agent) bits.push(p.agent);
-  if (p.focused) bits.push('Focused');
-  if (p.lastPressed) bits.push('Last opened from the deck');
+  if (p.focused) bits.push(t.focused);
+  if (p.lastPressed) bits.push(t.lastOpened);
   return bits.join(' · ');
 }
 
 /** Every word of `q` appears in the pane's row as drawn: group, name, tab, agent, marks, key, host name and address (any case). */
 function matches(p, q) {
+  const t = texts();
   const text = [
     groupOf(p),
     p.tab,
     p.name,
     p.agent,
-    p.focused && 'Focused',
-    p.lastPressed && 'Last opened from the deck',
-    p.onKey && `on key ${p.onKey}`,
+    p.focused && t.focused,
+    p.lastPressed && t.lastOpened,
+    p.onKey && t.onKey(p.onKey),
     p.host,
     p.hostAddress,
   ]
@@ -468,7 +489,7 @@ function PaneRow({ p, k, working }) {
         )}
       </Box>
       <Box grow width={0} minWidth={0}>
-        <List label={`Choose ${p.name}`}>
+        <List label={texts().choose(p.name)}>
           <ListItem
             title={p.name}
             description={paneLine(p)}
@@ -488,16 +509,17 @@ function PaneRow({ p, k, working }) {
  */
 function Panes({ deck, k }) {
   const working = read(busy);
+  const t = texts();
   if (!deck.panes)
     return (
       <Text size="xs" tone="warning">
-        The pane list needs a newer deck service: update it to choose any pane.
+        {t.needsNewer}
       </Text>
     );
   if (!deck.panes.length)
     return (
       <Text size="xs" muted>
-        Orca lists no terminal panes.
+        {t.noPanes}
       </Text>
     );
   const q = read(query);
@@ -515,21 +537,21 @@ function Panes({ deck, k }) {
     <Box grow minHeight={0} gap="sm" align="stretch">
       <Input
         type="search"
-        label="Search panes"
+        label={t.search}
         labelHidden
-        placeholder="Search panes"
+        placeholder={t.search}
         value={q}
         onChange={(text) => set(query, text)}
       />
       {shown.length ? null : (
         <Text size="xs" muted>
-          {`No pane matches "${q.trim()}".`}
+          {t.noMatch(q.trim())}
         </Text>
       )}
       {/* The hint only while the rows overflow the minimum box: a taller sidebar may still show them all. */}
       {shown.length > PANE_LIST_SCROLL_HINT ? (
         <Text size="xs" muted>
-          {`${shown.length} panes: scroll the list for more`}
+          {t.scrollHint(shown.length)}
         </Text>
       ) : null}
       {/* Its own scroll area, so the grid and the banner stay in view; it fills the sidebar, at least PANE_LIST_MIN_PX. */}
@@ -556,18 +578,19 @@ function Details({ deck, k }) {
   const working = read(busy);
   // A deck service that sends no pane list cannot say: let the press try.
   const noFocus = !!deck.panes && !deck.panes.some((p) => p.focused);
+  const t = texts();
   return (
     <Box grow minHeight={0} gap="sm" align="stretch">
       {/* One line: the key, what it shows (cut off with an ellipsis) and Back at the right. */}
       <Box direction="row" gap="sm" align="center">
-        <Text weight="semibold">Key {k.key}</Text>
+        <Text weight="semibold">{t.key(k.key)}</Text>
         <Box grow width={0} minWidth={0}>
           <Text size="xs" muted={!k.mapped} truncate>
-            {k.mapped ? k.label : 'Empty'}
+            {k.mapped ? k.label : t.Empty}
           </Text>
         </Box>
         <Button size="xs" variant="ghost" onPress={() => openKey(null)}>
-          Back
+          {t.back}
         </Button>
       </Box>
       <Row gap="xs" wrap>
@@ -579,7 +602,7 @@ function Details({ deck, k }) {
             disabled={working}
             onPress={() => act('deck.unmap', { key: k.key }, k.key)}
           >
-            Unmap
+            {t.unmap}
           </Button>
         ) : null}
         <Button
@@ -587,12 +610,12 @@ function Details({ deck, k }) {
           disabled={working || noFocus}
           onPress={() => act('deck.assign', { key: k.key, replace: k.mapped }, k.key)}
         >
-          Use the focused pane
+          {t.useFocused}
         </Button>
       </Row>
       {noFocus ? (
         <Text size="xs" tone="warning">
-          {REASONS.noFocusedPane}
+          {t.reasons.noFocusedPane}
         </Text>
       ) : null}
       <Panes deck={deck} k={k} />
@@ -618,11 +641,14 @@ export default function Panel() {
           <Status v={v} />
         </Box>
         <Button size="xs" variant="ghost" icon="refresh" onPress={() => refresh()}>
-          Refresh
+          {texts().refresh}
         </Button>
       </Box>
       {live ? <Grid deck={v.deck} /> : null}
       {v?.status === 'ok' && v.deck.appearance ? <Theme appearance={v.deck.appearance} /> : null}
+      {v?.status === 'ok' && v.deck.appearance?.language ? (
+        <Language appearance={v.deck.appearance} />
+      ) : null}
       {last ? <Text size="xs">{last}</Text> : null}
       {v?.status === 'ok' ? <Legend keyTheme={v.deck.appearance?.keyTheme} open={!k} /> : null}
       {live && k ? <Separator /> : null}

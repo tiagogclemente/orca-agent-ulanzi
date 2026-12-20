@@ -14,8 +14,8 @@ export interface DaemonSurfaceOptions {
   pressCommand: (index: number) => string;
   /** A black key image (PNG), for empty positions and the strip button. */
   blank: Buffer;
-  /** The Back key's image. */
-  back: Buffer;
+  /** The Back key's image, or a function that draws it when the page is written (it follows the language). */
+  back: Buffer | (() => Buffer);
   /** Where the control socket listens; the default is in the data dir. */
   controlPath?: string;
   log?: (m: string) => void;
@@ -147,7 +147,12 @@ export class DaemonSurface implements Surface {
     const keys: PageKey[] = [];
     for (let i = 0; i < D200_KEYS; i++) {
       const kind = cfg.layout[i] ?? 'empty';
-      const png = kind === 'back' && cfg.backCommand ? this.o.back : this.images.get(`d200:${i}`);
+      const png =
+        kind === 'back' && cfg.backCommand
+          ? typeof this.o.back === 'function'
+            ? this.o.back()
+            : this.o.back
+          : this.images.get(`d200:${i}`);
       keys.push({ kind, image: png ? await store(png) : blank });
     }
     const text = pageText(keys, cfg, this.o.pressCommand, blank);

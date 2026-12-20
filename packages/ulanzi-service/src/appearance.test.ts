@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { KEY_THEMES } from '@orca-agent-deck/core';
-import { keyTheme } from '@orca-agent-deck/adapter-bridge';
+import { KEY_THEMES, LANGUAGES } from '@orca-agent-deck/core';
+import { keyTheme, language } from '@orca-agent-deck/adapter-bridge';
 import { AppearanceState, GlobalSettings, parseAppearance } from './appearance.ts';
 
 it('the bridge offers exactly the key themes the renderer draws', () => {
@@ -9,10 +9,15 @@ it('the bridge offers exactly the key themes the renderer draws', () => {
 
 describe('parseAppearance', () => {
   it('defaults to Graphite without high contrast: a new install, or an upgrade that never stored a theme', () => {
-    expect(parseAppearance(undefined)).toEqual({ keyTheme: 'graphite', highContrast: false });
+    expect(parseAppearance(undefined)).toEqual({
+      keyTheme: 'graphite',
+      highContrast: false,
+      language: 'en',
+    });
     expect(parseAppearance({ slots: { a: {} } })).toEqual({
       keyTheme: 'graphite',
       highContrast: false,
+      language: 'en',
     });
   });
 
@@ -21,17 +26,26 @@ describe('parseAppearance', () => {
     expect(parseAppearance({ slots: {}, keyTheme: 'classic' })).toEqual({
       keyTheme: 'classic',
       highContrast: false,
+      language: 'en',
     });
+  });
+
+  it('reads a stored language and falls back to English for an unknown one', () => {
+    expect(parseAppearance({ language: 'pt' }).language).toBe('pt');
+    expect(parseAppearance({ language: 'es' }).language).toBe('es');
+    expect(parseAppearance({ language: 'fr' }).language).toBe('en');
   });
 
   it('reads known values and falls back to the default for unknown ones', () => {
     expect(parseAppearance({ keyTheme: 'jewel', highContrast: true })).toEqual({
       keyTheme: 'jewel',
       highContrast: true,
+      language: 'en',
     });
     expect(parseAppearance({ keyTheme: 'neon', highContrast: 'yes' })).toEqual({
       keyTheme: 'graphite',
       highContrast: false,
+      language: 'en',
     });
   });
 });
@@ -55,6 +69,7 @@ describe('global settings', () => {
       hostAliases: { 'ssh:b': 'b' },
       keyTheme: 'jewel',
       highContrast: false,
+      language: 'en',
     });
   });
 
@@ -72,7 +87,11 @@ describe('global settings', () => {
     const look = new AppearanceState(new GlobalSettings());
     expect(look.forPanel()).toBeUndefined();
     const { look: loaded } = setup({ keyTheme: 'graphite' });
-    expect(loaded.forPanel()).toEqual({ keyTheme: 'graphite', highContrast: false });
+    expect(loaded.forPanel()).toEqual({
+      keyTheme: 'graphite',
+      highContrast: false,
+      language: 'en',
+    });
   });
 
   it('reads the stored appearance on load', () => {
@@ -85,10 +104,31 @@ describe('global settings', () => {
     const repaint = vi.fn();
     look.onChange(repaint);
     await look.set({ highContrast: true });
-    expect(repaint).toHaveBeenCalledWith({ keyTheme: 'graphite', highContrast: true });
+    expect(repaint).toHaveBeenCalledWith({
+      keyTheme: 'graphite',
+      highContrast: true,
+      language: 'en',
+    });
     await look.set({ highContrast: true });
     expect(repaint).toHaveBeenCalledOnce();
     expect(write).toHaveBeenCalledOnce();
+  });
+
+  it('a language change is stored with the theme and repaints', async () => {
+    const { write, look } = setup({ keyTheme: 'jewel' });
+    const repaint = vi.fn();
+    look.onChange(repaint);
+    await look.set({ language: 'es' });
+    expect(repaint).toHaveBeenCalledOnce();
+    expect(write).toHaveBeenLastCalledWith({
+      keyTheme: 'jewel',
+      highContrast: false,
+      language: 'es',
+    });
+  });
+
+  it('the bridge offers exactly the languages core translates', () => {
+    expect(language.options).toEqual([...LANGUAGES]);
   });
 
   it('a write before the settings were read waits for them', async () => {
