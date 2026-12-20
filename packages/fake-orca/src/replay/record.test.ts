@@ -271,7 +271,7 @@ describe('plugin A recording', () => {
       await writeFile(
         join(t.dir, '.active.json'),
         JSON.stringify({
-          path: `C:\\Users\\ann\\AppData\\Roaming\\orca-deck\\recordings\\${name}`,
+          path: `C:\\Users\\ann\\AppData\\Roaming\\orca-ulanzi\\recordings\\${name}`,
           startedAt: Date.now(),
         }),
       );

@@ -1,5 +1,5 @@
 {
-  "name": "orca-agent-deck",
+  "name": "orca-agent-ulanzi",
   "version": "1.1.0",
   "private": true,
   "license": "MIT",
@@ -19,28 +19,20 @@
     "replay": "node --experimental-strip-types scripts/replay.ts",
     "replay:record": "node --experimental-strip-types scripts/replay-record.ts",
     "replay-a": "node --experimental-strip-types scripts/replay-a.ts",
-    "replay-e2e": "node --experimental-strip-types scripts/replay-e2e.ts",
     "panel-test": "node --experimental-strip-types scripts/panel-test.ts",
-    "replay-b": "node --experimental-strip-types scripts/replay-b.ts",
-    "release:notes": "node --experimental-strip-types scripts/release.ts notes",
-    "release:checksums": "node --experimental-strip-types scripts/release.ts checksums",
-    "release:validate": "node --experimental-strip-types scripts/release.ts validate",
     "orca:build": "node scripts/build-orca-plugin.mjs",
     "orca:check": "node scripts/build-orca-plugin.mjs --check",
     "orca:watch": "node scripts/build-orca-plugin.mjs --watch",
-    "sd:build": "pnpm -C packages/streamdeck-plugin build",
-    "sd:validate": "streamdeck validate packages/streamdeck-plugin/pl.1am.orca-agent-deck.sdPlugin",
-    "sd:dev": "pnpm sd:build && streamdeck link packages/streamdeck-plugin/pl.1am.orca-agent-deck.sdPlugin && pnpm -C packages/streamdeck-plugin watch",
     "diagnostics": "node scripts/collect-diagnostics.mjs",
     "prepare": "husky",
-    "catalog": "node scripts/catalog.mjs"
+    "catalog": "node scripts/catalog.mjs",
+    "service:build": "pnpm -C packages/ulanzi-service build",
+    "ustudio:build": "pnpm -C packages/ustudio-plugin build"
   },
   "dependencies": {
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@elgato/cli": "^1.10.4",
-    "@elgato/streamdeck": "3.0.4",
     "@eslint/js": "^9.0.0",
     "@orca-agent-deck/adapter-bridge": "workspace:*",
     "@orca-agent-deck/adapter-cli": "workspace:*",

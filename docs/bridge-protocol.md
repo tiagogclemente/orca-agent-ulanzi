@@ -1,5 +1,7 @@
 # Bridge protocol (plugin A <-> plugin B)
 
+> **Fork note.** This page comes from [Agent Deck for Orca](https://github.com/1am/orca-agent-deck), written for the Stream Deck. Where it names the Stream Deck plugin ("plugin B"), the Elgato app or OpenDeck, read the deck service of this fork (`packages/ulanzi-service`). See [install](install.md) for this fork.
+
 Reference for the messages exchanged between **A** (the Orca plugin, a trusted worker inside Orca) and **B** (the Stream Deck plugin). Source of truth: `packages/adapter-bridge/src/protocol.ts` (zod schemas) and `orca-plugin/src/` (A's side, bundled into `orca-plugin/main.mjs`); the version, the data dir paths and the handshake MACs are one shared source in `packages/adapter-bridge/src/` (`version.ts`, `paths.ts`, `handshake.ts`), which both sides import. A test (`protocol-doc.test.ts`) fails when the message types in `protocol.ts` and the tables below differ. Transport, socket paths and file modes live in [architecture.md](architecture.md#network-surface).
 
 ## Model

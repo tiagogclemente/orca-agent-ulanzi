@@ -177,7 +177,10 @@ export class RuntimeClient {
 }
 
 /** Orca plugin keys of plugin A, in the order they are tried: a catalog or git install, then a local folder. */
-export const PLUGIN_A_KEYS: readonly string[] = ['1am.agent-deck', 'local.agent-deck'];
+export const PLUGIN_A_KEYS: readonly string[] = [
+  'tiagogclemente.agent-ulanzi',
+  'local.agent-ulanzi',
+];
 
 /**
  * Shows panel `panelId` of plugin A in Orca's sidebar (`plugins.open`, what `orca plugin open` calls). The install

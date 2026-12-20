@@ -1,6 +1,6 @@
 // Agent Deck for Orca plugin A (trusted-worker). Built into orca-plugin/main.mjs, one ESM file Orca loads, by
 // `pnpm orca:build`: edit these sources, never the bundle.
-// Finds plugin B (the Stream Deck plugin) through its discovery file, proves the shared token,
+// Finds plugin B (the deck service, orca-agent-ulanzi) through its discovery file, proves the shared token,
 // forwards agent status, and reconnects on every activate.
 // Never log tokens or terminal content.
 import { appendFile, mkdir, rm } from 'node:fs/promises';
@@ -55,7 +55,7 @@ export const logWritten = () => logQueue;
 
 /**
  * Removes the Agent Deck for Orca data dir (bridge.json, mappings.json, this plugin's log) and nothing else: the target must be
- * exactly what `deckDataDir` says and end in `orca-deck` or `.orca-deck`, never the home dir or a root.
+ * exactly what `deckDataDir` says and end in `orca-ulanzi` or `.orca-ulanzi`, never the home dir or a root.
  */
 export async function removeDeckData(target, h = hostDirs(), remove = rm) {
   const want = deckDataDir(h);
@@ -63,7 +63,7 @@ export async function removeDeckData(target, h = hostDirs(), remove = rm) {
   const name = p.basename(want);
   if (
     target !== want ||
-    (name !== 'orca-deck' && name !== '.orca-deck') ||
+    (name !== 'orca-ulanzi' && name !== '.orca-ulanzi') ||
     want === h.homedir ||
     p.dirname(want) === want
   )
@@ -77,7 +77,7 @@ export const UNINSTALL_CONFIRM_MS = 10_000;
 
 /** What the "Uninstall" toast says (max 200 characters): the data is gone, the two plugins are removed by hand. */
 export const uninstallText = (dir) =>
-  `Removed ${dir}. Remove the Stream Deck plugin too, or it recreates your mappings (Elgato app: Preferences, Plugins; OpenDeck: Plugins), then this plugin in Orca Settings.`.slice(
+  `Removed ${dir}. Remove the deck service too, or it recreates your mappings (stop it: systemctl --user disable --now orca-agent-ulanzi), then this plugin in Orca Settings.`.slice(
     0,
     200,
   );
@@ -105,7 +105,7 @@ export default async function activate(orca) {
   let shownItem = '';
   let lastDeck = { session: -1, connected: null, urgent: 0 };
   /**
-   * Whether the Stream Deck app shows a device: the last `deckState` of this connection, else what `helloAck` said.
+   * Whether the deck service shows a device: the last `deckState` of this connection, else what `helloAck` said.
    * `helloAck` alone goes stale when the deck connects (or goes) after the handshake.
    */
   const deckConnected = () => {
@@ -205,8 +205,8 @@ export default async function activate(orca) {
     await bridge.ensure();
     await new Promise((r) => setTimeout(r, 300));
     if (bridge.status().state !== 'connected')
-      return outcome('B not running', 'Stream Deck plugin not running');
-    if (!deckConnected()) return outcome('deck not connected', 'Stream Deck not connected');
+      return outcome('B not running', 'deck service not running');
+    if (!deckConnected()) return outcome('deck not connected', 'Ulanzi deck not connected');
     const opened = await panelApi.open(PANEL_ID);
     if (!opened.ok)
       return outcome(
@@ -243,7 +243,7 @@ export default async function activate(orca) {
     uninstalled = true;
     await removeDeckData(dir);
     orca.log?.(
-      `uninstall: removed ${dir}; remove the Stream Deck plugin in the Elgato app or OpenDeck, then this plugin in Orca`,
+      `uninstall: removed ${dir}; stop the deck service (systemctl --user disable --now orca-agent-ulanzi), then remove this plugin in Orca`,
     );
     return uninstallText(dir);
   });
@@ -275,13 +275,13 @@ export default async function activate(orca) {
     );
     log(
       deck
-        ? `status: Stream Deck app ${deck.connected ? 'connected' : 'not connected'}, ${deck.devices.length} device(s)${deck.devices.map((d) => ` ${d.model}/${d.keys} keys`).join(',')}`
-        : `status: no Stream Deck plugin link (discovery file ${bridge.discoveryPath})`,
+        ? `status: deck service ${deck.connected ? 'connected' : 'not connected'}, ${deck.devices.length} device(s)${deck.devices.map((d) => ` ${d.model}/${d.keys} keys`).join(',')}`
+        : `status: no deck service link (discovery file ${bridge.discoveryPath})`,
     );
     log(
       `status: agent events ${seen.status} (${seen.forwarded} forwarded), last ${ago(seen.lastAt)}; ${forwarder.size()} pane(s) tracked`,
     );
-    log(`status: log file ${logFile}; also: orca plugin logs 1am.agent-deck`);
+    log(`status: log file ${logFile}; also: orca plugin logs tiagogclemente.agent-ulanzi`);
     // Orca's Logs pane never shows orca.log output, but it shows a returned string (max 200 chars)
     // as the toast description of the palette command. This is the visible result.
     return statusSummary({ state, deck, seen, tracked: forwarder.size(), ago, versionNote });

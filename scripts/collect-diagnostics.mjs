@@ -1,9 +1,9 @@
-// Writes orca-deck-diagnostics-<time>.txt for a bug report: versions, setup facts and the last log
+// Writes orca-ulanzi-diagnostics-<time>.txt for a bug report: versions, setup facts and the last log
 // lines of both plugins. Tokens, home paths and e-mail addresses are removed. Plain Node, no
 // dependencies, so it also runs as a downloaded single file: `node collect-diagnostics.mjs`.
 /* global process, console */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -30,7 +30,6 @@ const run = (cmd, args) => {
     return 'n/a';
   }
 };
-const plist = (app, key) => run('defaults', ['read', `${app}/Contents/Info`, key]);
 const tail = (file) => {
   try {
     return readFileSync(file, 'utf8').split('\n').slice(-LINES).join('\n');
@@ -41,58 +40,59 @@ const tail = (file) => {
 
 function collect() {
   const home = homedir();
-  const sdDir = join(home, 'Library/Application Support/com.elgato.StreamDeck/Plugins');
-  const bDir = join(sdDir, 'pl.1am.orca-agent-deck.sdPlugin');
-  let bVersion = 'not installed';
-  try {
-    bVersion = JSON.parse(readFileSync(join(bDir, 'manifest.json'), 'utf8')).Version;
-  } catch {
-    // not installed
-  }
+  const orcaBin = join(home, '.config/orca/linux-orca-cli-shim/orca');
   let aVersion = 'not installed';
   try {
-    const list = JSON.parse(run('orca', ['plugin', 'list', '--json'])).result.plugins;
-    const a = list.find((p) => p.pluginKey?.endsWith('.agent-deck'));
+    const list = JSON.parse(run(orcaBin, ['plugin', 'list', '--json'])).result.plugins;
+    const a = list.find((p) => p.pluginKey?.endsWith('.agent-ulanzi'));
     if (a) aVersion = `${a.version} (${a.pluginKey})`;
   } catch {
     // orca CLI missing or Orca not running
   }
-  const bLogs = join(bDir, 'logs');
-  let bLog = join(bLogs, 'pl.1am.orca-agent-deck.0.log');
+  let config = '(defaults)';
   try {
-    bLog = readdirSync(bLogs)
-      .map((f) => join(bLogs, f))
-      .sort((x, y) => statSync(y).mtimeMs - statSync(x).mtimeMs)[0];
+    config = readFileSync(join(home, '.orca-ulanzi', 'config.json'), 'utf8');
   } catch {
-    // no log folder yet
+    // no config file: defaults
   }
 
   return [
-    `Agent Deck for Orca diagnostics, ${new Date().toISOString()}`,
+    `Agent Deck for Ulanzi diagnostics, ${new Date().toISOString()}`,
     '',
-    `macOS: ${run('sw_vers', ['-productVersion'])} (${process.arch})`,
-    `Orca app: ${plist('/Applications/Orca.app', 'CFBundleShortVersionString')}`,
-    `orca CLI: ${run('orca', ['--version'])}`,
-    `Elgato Stream Deck app: ${plist('/Applications/Elgato Stream Deck.app', 'CFBundleShortVersionString')}`,
-    `Stream Deck plugin: ${bVersion}`,
+    `OS: ${run('uname', ['-sr'])} (${process.arch})`,
+    `orca CLI: ${run(orcaBin, ['--version'])}`,
     `Orca plugin: ${aVersion}`,
     `Node: ${process.version}`,
+    `service: ${run('systemctl', ['--user', 'is-active', 'orca-agent-ulanzi'])}`,
+    `ulanzi-daemon: ${run('systemctl', ['--user', 'is-active', 'ulanzi-daemon'])}`,
     `tmux update-environment: ${run('tmux', ['show-options', '-g', 'update-environment'])
       .split('\n')
       .map((l) => l.split(/\s+/).slice(1).join(' ') || l)
       .join(' ')}`,
     '',
-    `== Stream Deck plugin log (last ${LINES} lines) ==`,
-    tail(bLog),
+    '== config.json ==',
+    config,
+    '',
+    `== service log (last ${LINES} lines) ==`,
+    run('journalctl', [
+      '--user',
+      '-u',
+      'orca-agent-ulanzi',
+      '-n',
+      String(LINES),
+      '--no-pager',
+      '-o',
+      'short-iso',
+    ]),
     '',
     `== Orca plugin log (last ${LINES} lines) ==`,
-    tail(join(home, '.orca-deck', 'plugin-a.log')),
+    tail(join(home, '.orca-ulanzi', 'plugin-a.log')),
     '',
   ].join('\n');
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const out = `orca-deck-diagnostics-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`;
+  const out = `orca-ulanzi-diagnostics-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`;
   writeFileSync(out, redact(collect()));
   console.log(`Wrote ${out}. Read it before attaching it to an issue.`);
 }

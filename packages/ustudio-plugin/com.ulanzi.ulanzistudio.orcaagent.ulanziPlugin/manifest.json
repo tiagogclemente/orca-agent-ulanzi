@@ -1,0 +1,49 @@
+{
+  "Author": "tiagogclemente",
+  "Name": "Orca Agents",
+  "Description": "Orca agent panes on your Ulanzi keys: each key shows a pane's state and focuses it when pressed. Needs the orca-agent-ulanzi service and Orca plugin.",
+  "Icon": "resources/icon.png",
+  "Version": "1.1.0",
+  "Category": "Orca Agents",
+  "CategoryIcon": "resources/icon.png",
+  "CodePath": "plugin/app.js",
+  "Type": "JavaScript",
+  "UUID": "com.ulanzi.ulanzistudio.orcaagent",
+  "Actions": [
+    {
+      "Name": "Pane",
+      "Icon": "resources/pane.png",
+      "state": 0,
+      "States": [{ "Name": "Pane", "Image": "resources/pane.png" }],
+      "Tooltip": "One Orca pane: its state, and a press focuses it. Map it in Orca's Agent Deck panel.",
+      "UUID": "com.ulanzi.ulanzistudio.orcaagent.pane",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false
+    },
+    {
+      "Name": "Status",
+      "Icon": "resources/status.png",
+      "state": 0,
+      "States": [{ "Name": "Status", "Image": "resources/status.png" }],
+      "Tooltip": "Setup checks: Orca, its plugin and the link.",
+      "UUID": "com.ulanzi.ulanzistudio.orcaagent.status",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false
+    },
+    {
+      "Name": "Attention",
+      "Icon": "resources/attention.png",
+      "state": 0,
+      "States": [{ "Name": "Attention", "Image": "resources/attention.png" }],
+      "Tooltip": "How many panes need you; a press goes to the next one.",
+      "UUID": "com.ulanzi.ulanzistudio.orcaagent.attention",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false
+    }
+  ],
+  "OS": [
+    { "Platform": "windows", "MinimumVersion": "10" },
+    { "Platform": "mac", "MinimumVersion": "10.11" }
+  ],
+  "Software": { "MinVersion": "2.1.0" }
+}

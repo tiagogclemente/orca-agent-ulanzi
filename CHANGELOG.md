@@ -2,6 +2,31 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased] - Agent Deck for Ulanzi
+
+First version of the fork for the Ulanzi D200. The Orca plugin and the key logic are those of Agent Deck for Orca
+1.1.0.
+
+### Added
+
+- **Deck service** (`packages/ulanzi-service`): runs as a systemd user unit, talks to Orca and draws the keys as PNG.
+- **Two drivers to pick from**: `ulanzi-daemon` writes an "Orca agents" page for ulanzi-d200-linux, and `u-studio`
+  feeds a Ulanzi Studio plugin (`packages/ustudio-plugin`).
+- **Reload patch for ulanzi-d200-linux** (`contrib/ulanzi-daemon`): the daemon reloads its page when the file changes.
+- `scripts/install-linux.sh` installs the service with the driver you choose.
+- The Orca CLI is also found at Orca's AppImage shim (`~/.config/orca/linux-orca-cli-shim/orca`), where the `orca`
+  command on the PATH is the GNOME screen reader.
+
+### Changed
+
+- Plugin id `tiagogclemente.agent-ulanzi`, data folder `~/.orca-ulanzi` and shortcut Ctrl+Alt+U, so the fork and the
+  original can be installed side by side.
+- Texts in the Orca plugin name the deck service and the Ulanzi deck instead of the Stream Deck.
+
+### Removed
+
+- The Stream Deck plugin, its host replays, its release packaging and the Orca catalog of the original.
+
 ## [1.1.0] - 2026-12-02
 
 The Attention key becomes one "what next" key: the panes that need you first, then the agents that finished while you were away, then your recent panes. The pane list in the Agent Deck panel follows Orca's sidebar, a key no longer sticks on "needs you" after you answer an agent, and Orca's plugin directory now leads with a photo of a real Stream Deck. Update the Stream Deck plugin and the Orca plugin together to get the "needs you" fix; plugins from 0.4.0 on still work with each other.

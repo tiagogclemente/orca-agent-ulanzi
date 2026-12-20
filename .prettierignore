@@ -3,7 +3,8 @@ coverage
 dist
 *.md
 test/fixtures
-*.sdPlugin/bin
+packages/ustudio-plugin/com.ulanzi.ulanzistudio.orcaagent.ulanziPlugin/plugin/app.js
 out
 agent-deck.code-workspace
 orca-plugin/main.mjs
+.orca

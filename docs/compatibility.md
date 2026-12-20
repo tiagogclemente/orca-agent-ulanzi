@@ -1,5 +1,7 @@
 # Compatibility
 
+> **Fork note.** This page comes from [Agent Deck for Orca](https://github.com/1am/orca-agent-deck), written for the Stream Deck. Where it names the Stream Deck plugin ("plugin B"), the Elgato app or OpenDeck, read the deck service of this fork (`packages/ulanzi-service`). See [install](install.md) for this fork.
+
 "Tested" means someone ran it on that setup. "Untested" means it may work and nobody has checked. Reports from untested setups are welcome.
 
 ## Platform

@@ -82,8 +82,8 @@ export function createBridge({
   let connectedTo = null;
   const sameB = (a, b) => a.pid === b.pid && a.token === b.token;
   /**
-   * Every B writes a new bridge.json, but an open socket never looks at it: after the Stream Deck app is swapped
-   * (Elgato <-> OpenDeck) A would stay on the old B for good. Drop the socket when the file names another B.
+   * Every B writes a new bridge.json, but an open socket never looks at it: after the deck service is restarted
+   * (or its driver changed) A would stay on the old B for good. Drop the socket when the file names another B.
    */
   const follow = setInterval(async () => {
     if (stopped || state !== 'connected' || !ws || !connectedTo) return;
@@ -91,9 +91,7 @@ export function createBridge({
     try {
       const now = JSON.parse(await readFile(discoveryPath, 'utf8'));
       if (ws !== socket || sameB(connectedTo, now)) return;
-      log(
-        `bridge: a newer Stream Deck plugin (pid ${now.pid}) owns the discovery file, reconnecting`,
-      );
+      log(`bridge: a newer deck service (pid ${now.pid}) owns the discovery file, reconnecting`);
       delay = retryMs;
       socket.close();
     } catch {
@@ -127,13 +125,13 @@ export function createBridge({
       disc = JSON.parse(await readFile(discoveryPath, 'utf8'));
     } catch {
       setState('b-not-running');
-      log('bridge file not found, Stream Deck plugin not running');
+      log('bridge file not found, deck service not running');
       delay = Math.min(delay, pollMs);
       return schedule();
     }
     if (stopped || ws) return;
     if (!(await trustedSocket(disc?.socket, discoveryPath))) {
-      // A 0.3.x Stream Deck plugin names a port: it speaks another bridge major.
+      // A 0.3.x deck service names a port: it speaks another bridge major.
       if (disc?.v !== PROTOCOL_VERSION && typeof disc?.port === 'number') {
         if (!versionNote) {
           versionNote = `B speaks bridge ${String(disc.v)}, this plugin ${PROTOCOL_VERSION}`;
@@ -143,9 +141,7 @@ export function createBridge({
           );
         }
       } else
-        log(
-          'bridge: the discovery file names no socket of this user, Stream Deck plugin not running',
-        );
+        log('bridge: the discovery file names no socket of this user, deck service not running');
       setState('b-not-running');
       delay = Math.min(delay, pollMs);
       return schedule();
@@ -223,7 +219,7 @@ export function createBridge({
         schedule();
       },
     });
-    // An older Stream Deck plugin never sends a challenge; anything else on the socket may say nothing.
+    // An older deck service never sends a challenge; anything else on the socket may say nothing.
     const deadline = setTimeout(() => {
       if (proven) return;
       log(

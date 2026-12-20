@@ -1,0 +1,114 @@
+From 83be0de42f884665d1f8d307bf945a43489af085 Mon Sep 17 00:00:00 2001
+From: Tiago Clemente <633820+tiagogclemente@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 10:45:16 -0300
+Subject: [PATCH] feat: reload the page when the config file changes
+
+The daemon read its config only at start, so a page switch or a program
+that redraws its keys needed a restart (about 2 s, and the deck blanks).
+The main loop now checks the config file's mtime and size every 0.3 s and
+reloads it when they change. A file that does not load or validate is
+ignored and the current page stays.
+
+Constraint: the D200 firmware replaces the whole page on every upload, so a
+reload pushes the full page; callers must rate-limit their writes.
+Rejected: SIGHUP reload, because callers would need the daemon pid and a
+page switch by `cp` would still need a signal.
+Rejected: a control socket, because it is a larger change to keep in sync
+with upstream.
+Directive: drive the D200 from orca-agent-ulanzi through ulanzi-daemon.
+Confidence: medium; tested by rewriting the page on the real D200.
+Scope-risk: low; a page file written in two steps could be read half
+written, which the validation rejects, and the next check reloads it.
+Not-tested: claude_display and obs settings changed by a reload keep the
+objects created at start.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ ulanzi_manager/daemon.py | 43 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 43 insertions(+)
+
+diff --git a/ulanzi_manager/daemon.py b/ulanzi_manager/daemon.py
+index db9863a..5988b5a 100644
+--- a/ulanzi_manager/daemon.py
++++ b/ulanzi_manager/daemon.py
+@@ -22,6 +22,7 @@ from ulanzi_manager.small_window_render import render_blank, render_claude_stats
+ GPU_BUSY_PATH = Path('/sys/class/drm/card0/device/gpu_busy_percent')
+ STATS_UPDATE_INTERVAL = 1.0  # seconds between STATS pushes
+ OBS_STATE_CHECK_INTERVAL = 1.0  # seconds between OBS vcam/rec state polls
++CONFIG_WATCH_INTERVAL = 0.3  # seconds between checks of the config file's mtime
+ 
+ # Setup logging
+ log_dir = Path.home() / '.local/share/ulanzi'
+@@ -74,6 +75,10 @@ class UlanziDaemon:
+         self._recording_active: Optional[bool] = None
+         self._obs_state_last_check: float = 0.0
+         self._obs_reconnect_last_attempt: float = 0.0
++        # Last seen (mtime_ns, size) of the config file: a change reloads it
++        # without a restart, so a program can redraw the page by rewriting it.
++        self._config_stamp: Optional[tuple] = None
++        self._config_last_check: float = 0.0
+         # True once we've logged the "OBS unreachable" warning for the current
+         # disconnect episode, so retries stay quiet until OBS comes back.
+         self._obs_connect_warned: bool = False
+@@ -84,6 +89,7 @@ class UlanziDaemon:
+ 
+         try:
+             # Load configuration
++            self._config_stamp = self._read_config_stamp()
+             self.config = ConfigParser.load(self.config_path)
+ 
+             # Validate configuration
+@@ -188,6 +194,7 @@ class UlanziDaemon:
+                     continue
+ 
+                 now = time.monotonic()
++                self._reload_config_if_changed(now)
+                 self._update_claude_active_state(now)
+                 self._update_obs_state(now)
+ 
+@@ -241,6 +248,42 @@ class UlanziDaemon:
+         finally:
+             self.stop()
+ 
++    def _read_config_stamp(self) -> Optional[tuple]:
++        """(mtime_ns, size) of the config file, or None when it cannot be read."""
++        try:
++            st = Path(self.config_path).stat()
++            return (st.st_mtime_ns, st.st_size)
++        except OSError:
++            return None
++
++    def _reload_config_if_changed(self, now: float) -> None:
++        """Reload the config file when it changed on disk and push the new page.
++
++        A page switch (copying another page over the config file) or a program
++        that redraws its page (rewriting the file) then needs no restart. A file
++        that does not parse or validate is ignored: the current page stays.
++        """
++        if (now - self._config_last_check) < CONFIG_WATCH_INTERVAL:
++            return
++        self._config_last_check = now
++        stamp = self._read_config_stamp()
++        if stamp is None or stamp == self._config_stamp:
++            return
++        self._config_stamp = stamp
++        try:
++            config = ConfigParser.load(self.config_path)
++        except Exception as exc:
++            logger.warning(f"Config changed but did not load: {exc!r}; keeping the current page")
++            return
++        errors = ConfigParser.validate(config)
++        if errors:
++            logger.warning(f"Config changed but is not valid ({'; '.join(errors)}); keeping the current page")
++            return
++        self.config = config
++        logger.info("Config file changed: page reloaded")
++        if self.device and self.device.device is not None:
++            self._safe_configure_device()
++
+     def _ensure_device_alive(self) -> bool:
+         """Ensure device handle is open. Reconnect with backoff if not.
+ 
+-- 
+2.39.5
+

@@ -158,7 +158,7 @@ export class FakeRuntime {
         // Without `orca.plugin` steps Agent Deck is installed from the catalog.
         const known = s.plugins
           ? s.plugins.filter((x) => x.status === 'enabled').map((x) => x.pluginKey)
-          : ['1am.agent-deck'];
+          : ['tiagogclemente.agent-ulanzi'];
         if (typeof key !== 'string' || !known.includes(key))
           throw Object.assign(new Error('plugin not found'), { code: 'plugin_not_found' });
         const panelId = typeof params['panelId'] === 'string' ? params['panelId'] : 'deck';

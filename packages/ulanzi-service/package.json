@@ -1,0 +1,20 @@
+{
+  "name": "@orca-agent-deck/ulanzi-service",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "orca-agent-ulanzi": "dist/cli.mjs"
+  },
+  "scripts": {
+    "build": "rollup -c"
+  },
+  "dependencies": {
+    "@orca-agent-deck/adapter-bridge": "workspace:*",
+    "@orca-agent-deck/adapter-cli": "workspace:*",
+    "@orca-agent-deck/adapter-runtime": "workspace:*",
+    "@orca-agent-deck/core": "workspace:*",
+    "@orca-agent-deck/window-raiser": "workspace:*",
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

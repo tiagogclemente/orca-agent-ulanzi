@@ -1,5 +1,5 @@
 // The Agent Deck sidebar panel: the connected deck as a grid of numbered keys, shaped like the deck. A click on a
-// key marks it and shows its details under the grid (like the key settings in the Stream Deck app): what it shows,
+// key marks it and shows its details under the grid (like the key settings in the deck service): what it shows,
 // Unmap, the focused pane and the panes Orca lists. The details stay open after a choice; Back closes them.
 // Opened from the status bar button or the shortcut it shows the key of the focused pane (details open), else the
 // bare grid. While the panel is in view, a tap on a deck key opens that key here, also before any key was chosen.
@@ -45,12 +45,12 @@ const REASONS = {
   noFocusedPane:
     'No pane is focused in Orca (it reports none on a paired server): click a terminal, or pick a pane below.',
   noSuchPane: 'That pane is gone. Pick another one.',
-  deckOffline: 'The Stream Deck is not connected.',
+  deckOffline: 'The Ulanzi deck is not connected.',
   noSuchKey: 'That key is not on the deck any more.',
   occupied: 'That key already shows a pane.',
-  timeout: 'The Stream Deck plugin did not answer.',
-  offline: 'The Stream Deck plugin is not running.',
-  update: 'Update the Stream Deck plugin: it is older than this one.',
+  timeout: 'The deck service did not answer.',
+  offline: 'The deck service is not running.',
+  update: 'Update the deck service: it is older than this one.',
 };
 /** A request that never got a result: the Orca plugin did not answer, or it failed. */
 const failed = (e) =>
@@ -72,7 +72,7 @@ const MODELS = {
   11: 'Virtual Stream Deck',
   13: 'Stream Deck + XL',
 };
-const modelName = (m) => MODELS[m] ?? (m && Number.isNaN(Number(m)) ? m : 'Stream Deck');
+const modelName = (m) => MODELS[m] ?? (m && Number.isNaN(Number(m)) ? m : 'Ulanzi deck');
 
 /** The panel fits the sidebar and only the pane list scrolls: it takes the free height, down to this floor. */
 const PANE_LIST_MIN_PX = 120;
@@ -233,8 +233,8 @@ export function setup(ctx) {
 }
 
 /**
- * How the Stream Deck keys look, for every key on every device (high contrast is in the key settings). Drawn only
- * once B reports the stored theme: never a default over it, and nothing for a Stream Deck plugin without it.
+ * How the Ulanzi deck keys look, for every key on every device (high contrast is in the key settings). Drawn only
+ * once B reports the stored theme: never a default over it, and nothing for a deck service without it.
  */
 function Theme({ appearance }) {
   const picked = read(themePicked);
@@ -264,7 +264,7 @@ function Theme({ appearance }) {
 }
 
 function Status({ v }) {
-  if (!v) return <Text muted>Asking the Stream Deck plugin...</Text>;
+  if (!v) return <Text muted>Asking the deck service...</Text>;
   if (v.status !== 'ok') return <Text tone="warning">{REASONS[v.status]}</Text>;
   const { deck } = v;
   if (!deck.connected) return <Text tone="warning">{REASONS.deckOffline}</Text>;
@@ -287,7 +287,7 @@ const OTHER_KINDS = {
 /**
  * Every position of the deck, rows x columns as on the deck, as equal keys that fill the width. Pane keys are buttons
  * (filled and in their state's colour when they show a pane, outlined when empty, ringed when selected); the other
- * positions are greyed out. A Stream Deck plugin without `layout` draws only the Pane keys it lists.
+ * positions are greyed out. A deck service without `layout` draws only the Pane keys it lists.
  */
 function Grid({ deck }) {
   const working = read(busy);
@@ -420,7 +420,7 @@ function PaneRow({ p, k, working }) {
 }
 
 /**
- * The pane list of a key (`k`), the focused pane first, or why there is none: a Stream Deck plugin of an older
+ * The pane list of a key (`k`), the focused pane first, or why there is none: a deck service of an older
  * build sends no list at all. A press puts the pane on the key.
  */
 function Panes({ deck, k }) {
@@ -428,7 +428,7 @@ function Panes({ deck, k }) {
   if (!deck.panes)
     return (
       <Text size="xs" tone="warning">
-        The pane list needs a newer Stream Deck plugin: update it to choose any pane.
+        The pane list needs a newer deck service: update it to choose any pane.
       </Text>
     );
   if (!deck.panes.length)
@@ -491,7 +491,7 @@ function Panes({ deck, k }) {
 /** The selected key's details, under the grid: what it shows, Unmap, the focused pane and the panes to choose. */
 function Details({ deck, k }) {
   const working = read(busy);
-  // A Stream Deck plugin that sends no pane list cannot say: let the press try.
+  // A deck service that sends no pane list cannot say: let the press try.
   const noFocus = !!deck.panes && !deck.panes.some((p) => p.focused);
   return (
     <Box grow minHeight={0} gap="sm" align="stretch">

@@ -55,6 +55,13 @@ describe('resolveOrcaBin', () => {
     expect(r.source).toBe('app-bundle');
   });
 
+  /** The AppImage registers its CLI as a shim script: on GNOME a bare `orca` is the screen reader. */
+  it('finds the AppImage CLI shim on linux', async () => {
+    const p = '/home/x/.config/orca/linux-orca-cli-shim/orca';
+    const r = await resolveOrcaBin(deps({ platform: 'linux', home: '/home/x', files: [p] }));
+    expect(r).toMatchObject({ bin: p, source: 'app-bundle' });
+  });
+
   it('finds the per-user Windows install', async () => {
     const p = 'C:\\Users\\x\\AppData\\Local\\Programs\\orca\\resources\\bin\\orca.exe';
     const r = await resolveOrcaBin(

@@ -1,5 +1,7 @@
 # Replay scenarios (dev only)
 
+> **Fork note.** This page comes from [Agent Deck for Orca](https://github.com/1am/orca-agent-deck), written for the Stream Deck. Where it names the Stream Deck plugin ("plugin B"), the Elgato app or OpenDeck, read the deck service of this fork (`packages/ulanzi-service`). See [install](install.md) for this fork.
+
 A scenario is a timeline of what Orca and the Stream Deck do, plus what the keys must show. One NDJSON file in `test/replay/`: line 1 is the header, every other line one step. The schema and its rules are in `packages/fake-orca/src/replay/schema.ts`.
 
 ```

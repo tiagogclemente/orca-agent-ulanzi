@@ -99,9 +99,9 @@ async function freshA(tag: string): Promise<typeof plugin> {
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'bridge-'));
   // Where B puts them under a home of `dir` (fakeUserDirs), so plugin A's own default finds the same files.
-  await mkdir(join(dir, '.orca-deck'), { recursive: true, mode: 0o700 });
-  discoveryPath = join(dir, '.orca-deck', 'bridge.json');
-  socketPath = testSocketPath(join(dir, '.orca-deck'));
+  await mkdir(join(dir, '.orca-ulanzi'), { recursive: true, mode: 0o700 });
+  discoveryPath = join(dir, '.orca-ulanzi', 'bridge.json');
+  socketPath = testSocketPath(join(dir, '.orca-ulanzi'));
   serverLog = [];
   server = new BridgeServer({
     discoveryPath,
@@ -317,12 +317,12 @@ describe('discovery file', () => {
       /over the 100 a socket can have/,
     );
     expect(defaultSocketPath({ platform: 'linux', env: {}, homedir: '/home/ann' })).toBe(
-      '/home/ann/.orca-deck/bridge.sock',
+      '/home/ann/.orca-ulanzi/bridge.sock',
     );
     expect(
       defaultSocketPath({ platform: 'win32', env: {}, homedir: 'C:\\U' }, () => 'Ann Smith.x'),
-    ).toBe('\\\\.\\pipe\\orca-deck-Ann_Smith_x');
-    expect(pipeName('')).toBe('\\\\.\\pipe\\orca-deck-user');
+    ).toBe('\\\\.\\pipe\\orca-ulanzi-Ann_Smith_x');
+    expect(pipeName('')).toBe('\\\\.\\pipe\\orca-ulanzi-user');
   });
 
   // Folder modes mean nothing on Windows (the profile ACL protects the data dir).
@@ -1023,7 +1023,7 @@ describe('plugin A activate() and the Show status command', () => {
   });
 
   it.each([
-    [false, 'Stream Deck not connected', []],
+    [false, 'Ulanzi deck not connected', []],
     [true, 'Agent Deck panel', ['openPanel']],
   ])('Open panel with the deck connected=%s', async (deckUp, toast, sent) => {
     const connected = { value: deckUp };
@@ -1249,13 +1249,13 @@ describe('the shortcut leaves one outcome line per press', () => {
 
   it('B not running', async () => {
     const a = await boot({ bUp: false });
-    expect(await a.press()).toBe('Stream Deck plugin not running');
+    expect(await a.press()).toBe('deck service not running');
     expect(a.outcomes()).toEqual(['panel toggle: B not running']);
   });
 
   it('deck not connected', async () => {
     const a = await boot({ deckAtHello: false });
-    expect(await a.press()).toBe('Stream Deck not connected');
+    expect(await a.press()).toBe('Ulanzi deck not connected');
     expect(a.outcomes()).toEqual(['panel toggle: deck not connected']);
   });
 
@@ -1315,7 +1315,7 @@ describe('the shortcut leaves one outcome line per press', () => {
 describe('status bar button', () => {
   it.each([
     [{ state: 'connected', deck: { connected: true } }, 'Agent Deck'],
-    [{ state: 'connected', deck: { connected: false } }, 'No Stream Deck'],
+    [{ state: 'connected', deck: { connected: false } }, 'No Ulanzi deck'],
     // The last deckState of this connection wins over what helloAck said.
     [{ state: 'connected', deck: { connected: false }, deckConnected: true }, 'Agent Deck'],
     [{ state: 'b-not-running', deck: null }, 'Deck offline'],
@@ -1348,7 +1348,7 @@ describe('status bar button', () => {
   });
 
   it.each([
-    [{ state: 'connected', deck: { connected: false } }, 'No Stream Deck'],
+    [{ state: 'connected', deck: { connected: false } }, 'No Ulanzi deck'],
     [{ state: 'disconnected', deck: null }, 'Deck offline'],
     [
       { state: 'connected', deck: { connected: true }, versionNote: 'B speaks bridge 1' },
