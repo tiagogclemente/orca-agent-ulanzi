@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/*.sdPlugin/bin/**', 'coverage/**', 'out/**'],
+    ignores: ['**/dist/**', '**/*.ulanziPlugin/plugin/**', 'coverage/**', 'out/**', '**/.orca/**'],
   },
   js.configs.recommended,
   {
@@ -22,27 +22,29 @@ export default tseslint.config(
   },
   ...tseslint.configs.recommended,
   {
-    // Property Inspector script: runs in the host's browser and is loaded by the PI pages (defines `window.connectPi`)
-    files: ['**/*.sdPlugin/ui/*.js'],
+    // The Ulanzi Studio plugin's sources: plain ESM run on Ulanzi Studio's Node
+    files: ['packages/ustudio-plugin/src/*.mjs'],
     languageOptions: {
       globals: {
-        window: 'readonly',
-        WebSocket: 'readonly',
-        setInterval: 'readonly',
-        clearInterval: 'readonly',
+        process: 'readonly',
         console: 'readonly',
-        document: 'readonly',
+        setTimeout: 'readonly',
       },
     },
   },
   {
-    // core is pure logic: no @elgato/* imports
+    // core is pure logic: no deck drivers, no image rasteriser
     files: ['packages/core/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
-          patterns: [{ group: ['@elgato/*'], message: 'core is pure logic: no @elgato/* imports' }],
+          patterns: [
+            {
+              group: ['@resvg/*', 'ws', '@orca-agent-deck/ulanzi-service'],
+              message: 'core is pure logic',
+            },
+          ],
         },
       ],
     },

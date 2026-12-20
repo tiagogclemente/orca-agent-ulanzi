@@ -1,10 +1,10 @@
 {
   "manifestVersion": 2,
   "execution": "trusted-worker",
-  "id": "agent-deck",
-  "name": "Agent Deck for Orca",
+  "id": "agent-ulanzi",
+  "name": "Agent Deck for Ulanzi",
   "version": "1.1.0",
-  "description": "See at a glance which Orca agent needs you. Each pane gets a Stream Deck key that shows its state and focuses the pane when pressed.",
+  "description": "See at a glance which Orca agent needs you. Each pane gets a key on an Ulanzi deck (D200) that shows its state and focuses the pane when pressed.",
   "icon": "orca-plugin/images/icon.png",
   "cover": {
     "path": "orca-plugin/images/listing.jpg",
@@ -13,12 +13,12 @@
   "screenshots": [
     {
       "path": "orca-plugin/images/deck.png",
-      "alt": "A 5x3 Stream Deck of Orca pane keys in the Graphite theme: working, needs you, done, asks you, error, idle and stopped",
+      "alt": "A 5x3 deck of Orca pane keys in the Graphite theme: working, needs you, done, asks you, error, idle and stopped",
       "caption": "Working, done or waiting for you: every agent on its own key, and the Attention key counts who needs you"
     },
     {
       "path": "orca-plugin/images/deck-jewel.png",
-      "alt": "The same Stream Deck in the Jewel theme, with bright gradient keys",
+      "alt": "The same deck in the Jewel theme, with bright gradient keys",
       "caption": "Like more colour? Switch to Jewel, or turn on High contrast, right from the Agent Deck panel"
     }
   ],
@@ -71,14 +71,14 @@
         "id": "deck",
         "icon": "link",
         "text": "Agent Deck",
-        "tooltip": "Open Agent Deck: the panel to map terminal panes to Stream Deck keys",
+        "tooltip": "Open Agent Deck: the panel to map terminal panes to Ulanzi deck keys",
         "command": "deck.map"
       }
     ],
     "keybindings": [
       {
         "command": "deck.map",
-        "key": "Mod+Alt+K"
+        "key": "Mod+Alt+U"
       }
     ],
     "events": [

@@ -1,5 +1,7 @@
 # Known issues
 
+> **Fork note.** This page comes from [Agent Deck for Orca](https://github.com/1am/orca-agent-deck), written for the Stream Deck. Where it names the Stream Deck plugin ("plugin B"), the Elgato app or OpenDeck, read the deck service of this fork (`packages/ulanzi-service`). See [install](install.md) for this fork.
+
 Setting up tmux so each pane gets its own key: see `docs/working-with-tmux.md`.
 
 Issues that affect Agent Deck for Orca but are not ours to fix, plus how the deck lives with them. Re-check the upstream status on each Orca update and update the "Checked" date.

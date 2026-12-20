@@ -1,19 +1,19 @@
-// What the status command and the status bar button say about the link to the Stream Deck plugin.
+// What the status command and the status bar button say about the link to the deck service.
 
 /** The bridge state in words. */
 export const stateLabel = {
   connected: 'Orca plugin connected',
-  connecting: 'Connecting to the Stream Deck plugin',
-  'b-not-running': 'Stream Deck plugin not running',
-  disconnected: 'Disconnected from the Stream Deck plugin',
+  connecting: 'Connecting to the deck service',
+  'b-not-running': 'deck service not running',
+  disconnected: 'Disconnected from the deck service',
 };
 
 /** One-line status for the command toast, within Orca's 200 character limit; ends with the log file. */
 export function statusSummary({ state, deck, seen, tracked, ago, versionNote = null }) {
   const link = !deck
-    ? 'no Stream Deck plugin link'
-    : `Stream Deck app ${deck.connected ? 'connected' : 'not connected'}, ${deck.devices.length} device(s)`;
-  const tail = ' Log: ~/.orca-deck/plugin-a.log';
+    ? 'no deck service link'
+    : `deck service ${deck.connected ? 'connected' : 'not connected'}, ${deck.devices.length} device(s)`;
+  const tail = ' Log: ~/.orca-ulanzi/plugin-a.log';
   const update = versionNote ? 'Update Agent Deck for Orca. ' : '';
   const body = `${update}${stateLabel[state] ?? state}. ${link}. Events ${seen.status} (${seen.forwarded} fwd), last ${ago(seen.lastAt)}; ${tracked} pane(s).`;
   return body.slice(0, 200 - tail.length) + tail;
@@ -22,7 +22,7 @@ export function statusSummary({ state, deck, seen, tracked, ago, versionNote = n
 /** The status bar button's id in the manifest (`contributes.statusBarItems`). */
 export const STATUS_ITEM = 'deck';
 const OPEN_TIP =
-  'Open Agent Deck: the panel to map terminal panes to Stream Deck keys (shortcut: Cmd+Option+K, Ctrl+Alt+K on Windows and Linux)';
+  'Open Agent Deck: the panel to map terminal panes to Ulanzi deck keys (shortcut: Cmd+Option+U, Ctrl+Alt+U on Windows and Linux)';
 
 /**
  * The status bar button (`contributes.statusBarItems`, id `deck`): it always runs Open panel (the Agent Deck
@@ -44,7 +44,7 @@ function itemFor({ state, deck, versionNote = null, deckConnected = null, urgent
     return {
       text: 'Update Agent Deck',
       tone: 'warning',
-      tooltip: 'The Orca and Stream Deck plugins are from different releases: update both',
+      tooltip: 'The Orca plugin and the deck service are from different releases: update both',
     };
   if (state === 'connecting') return null;
   if (state !== 'connected')
@@ -52,13 +52,13 @@ function itemFor({ state, deck, versionNote = null, deckConnected = null, urgent
       text: 'Deck offline',
       tone: 'warning',
       tooltip:
-        'Agent Deck: the Stream Deck plugin is not running (open the Elgato app or OpenDeck)',
+        'Agent Deck: the deck service is not running (systemctl --user start orca-agent-ulanzi)',
     };
   if (!(deckConnected ?? deck?.connected ?? false))
     return {
-      text: 'No Stream Deck',
+      text: 'No Ulanzi deck',
       tone: 'warning',
-      tooltip: 'Agent Deck: the Stream Deck app shows no device with Agent Deck keys',
+      tooltip: 'Agent Deck: the deck service shows no Ulanzi deck with Agent Deck keys',
     };
   if (urgent > 0)
     return {

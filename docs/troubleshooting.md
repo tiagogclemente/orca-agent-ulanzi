@@ -1,5 +1,7 @@
 # Troubleshooting
 
+> **Fork note.** This page comes from [Agent Deck for Orca](https://github.com/1am/orca-agent-deck), written for the Stream Deck. Where it names the Stream Deck plugin ("plugin B"), the Elgato app or OpenDeck, read the deck service of this fork (`packages/ulanzi-service`). See [install](install.md) for this fork.
+
 Find the symptom, check the cause, apply the fix. Status key captions come from the Setup check; the Status key shows the worst problem first. Upstream Orca limits are in [known-issues.md](known-issues.md); tmux setup is in [working-with-tmux.md](working-with-tmux.md).
 
 ## Status key
@@ -39,7 +41,7 @@ The headings below are the Classic captions. On the Graphite and Jewel themes th
 
 - **Cause.** Orca reports the Orca plugin as not installed or disabled (it has not connected since the Stream Deck plugin started). A plugin that is installed but has not woken yet is not shown as missing.
 - **Check.** In Orca run "Agent Deck: Show status", then read `~/.orca-deck/plugin-a.log` (Windows: `%APPDATA%\orca-deck\plugin-a.log`). Check Orca Settings, Plugins.
-- **Fix.** Press the Status key, open the Setup tab and click "Install the Orca plugin" (it opens `orca://plugins/1am.agent-deck?catalog=https://github.com/1am/orca-agent-deck.git`), or follow Quick start step 2 in [install.md](install.md), and enable it. Start or finish a turn in an agent so Orca wakes it. If the Elgato app was restarted after Orca, the plugin reconnects with a backoff of up to 30 s.
+- **Fix.** Press the Status key, open the Setup tab and click "Install the Orca plugin" (it opens `orca://plugins/tiagogclemente.agent-ulanzi?catalog=https://github.com/tiagogclemente/orca-agent-ulanzi.git`), or follow Quick start step 2 in [install.md](install.md), and enable it. Start or finish a turn in an agent so Orca wakes it. If the Elgato app was restarted after Orca, the plugin reconnects with a backoff of up to 30 s.
 
 ### "Update Agent Deck for Orca"
 

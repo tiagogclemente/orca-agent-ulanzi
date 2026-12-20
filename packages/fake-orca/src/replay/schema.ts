@@ -77,7 +77,7 @@ export const stepSchema = z.discriminatedUnion('do', [
   }),
   step('orca.host.set', { id: z.string(), connected: z.boolean() }),
   step('orca.restart', {}),
-  /** What `orca plugin list` reports for a plugin (the Orca plugin A is `1am.agent-deck`); `absent` removes it. */
+  /** What `orca plugin list` reports for a plugin (the Orca plugin A is `tiagogclemente.agent-ulanzi`); `absent` removes it. */
   step('orca.plugin', { key: z.string(), status: z.enum(['enabled', 'disabled', 'absent']) }),
   /** Orca selects this pane (what hold-to-assign reads). */
   step('orca.focus', { pane }),

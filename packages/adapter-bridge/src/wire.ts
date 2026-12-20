@@ -11,8 +11,8 @@ export const MAX_LINE = 256 * 1024;
 export const SOCKET_PATH_MAX = 100;
 
 /** Every Agent Deck for Orca pipe name starts so; the user name follows. */
-export const PIPE_PREFIX = '\\\\.\\pipe\\orca-deck-';
-/** The Windows pipe of this user: `\\.\pipe\orca-deck-<user>`, the user name kept to `[A-Za-z0-9_-]`. */
+export const PIPE_PREFIX = '\\\\.\\pipe\\orca-ulanzi-';
+/** The Windows pipe of this user: `\\.\pipe\orca-ulanzi-<user>`, the user name kept to `[A-Za-z0-9_-]`. */
 export const pipeName = (user: string): string =>
   `${PIPE_PREFIX}${user.replace(/[^A-Za-z0-9_-]/g, '_') || 'user'}`;
 

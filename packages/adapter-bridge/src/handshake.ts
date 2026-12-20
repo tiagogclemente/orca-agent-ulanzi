@@ -13,13 +13,13 @@ export const newNonce = (): string => randomBytes(16).toString('hex');
  */
 export const authMac = (token: string, nonceB: string, nonceA: string): string =>
   createHmac('sha256', token)
-    .update('orca-deck/auth/v1')
+    .update('orca-ulanzi/auth/v1')
     .update(nonceB)
     .update(nonceA)
     .digest('hex');
 export const proofMac = (token: string, nonceA: string, nonceB: string): string =>
   createHmac('sha256', token)
-    .update('orca-deck/proof/v1')
+    .update('orca-ulanzi/proof/v1')
     .update(nonceA)
     .update(nonceB)
     .digest('hex');

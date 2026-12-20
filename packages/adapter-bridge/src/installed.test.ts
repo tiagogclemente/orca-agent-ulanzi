@@ -4,25 +4,31 @@ import { PluginInstallProbe, pluginAInstalled } from './installed.ts';
 const list = (plugins: unknown[]) => JSON.stringify({ ok: true, result: { plugins } });
 
 it('detects an installed plugin A, running or idle', () => {
-  expect(pluginAInstalled(list([{ pluginKey: '1am.agent-deck', status: 'running' }]))).toBe(true);
-  expect(pluginAInstalled(list([{ pluginKey: '1am.agent-deck', status: 'idle' }]))).toBe(true);
+  expect(
+    pluginAInstalled(list([{ pluginKey: 'tiagogclemente.agent-ulanzi', status: 'running' }])),
+  ).toBe(true);
+  expect(
+    pluginAInstalled(list([{ pluginKey: 'tiagogclemente.agent-ulanzi', status: 'idle' }])),
+  ).toBe(true);
 });
 
 it('accepts a local-path install, an exact key only', () => {
-  expect(pluginAInstalled(list([{ pluginKey: 'local.agent-deck', status: 'idle' }]))).toBe(true);
-  expect(pluginAInstalled(list([{ pluginKey: 'x.agent-deck', status: 'running' }]))).toBe(false);
-  expect(pluginAInstalled(list([{ pluginKey: 'local.agent-deck', status: 'disabled' }]))).toBe(
+  expect(pluginAInstalled(list([{ pluginKey: 'local.agent-ulanzi', status: 'idle' }]))).toBe(true);
+  expect(pluginAInstalled(list([{ pluginKey: 'x.agent-ulanzi', status: 'running' }]))).toBe(false);
+  expect(pluginAInstalled(list([{ pluginKey: 'local.agent-ulanzi', status: 'disabled' }]))).toBe(
     false,
   );
 });
 
 it('is false when absent, disabled or the output is garbage', () => {
   expect(pluginAInstalled(list([{ pluginKey: 'other.x', status: 'running' }]))).toBe(false);
-  expect(pluginAInstalled(list([{ pluginKey: '1am.agent-deck', status: 'disabled' }]))).toBe(false);
+  expect(
+    pluginAInstalled(list([{ pluginKey: 'tiagogclemente.agent-ulanzi', status: 'disabled' }])),
+  ).toBe(false);
   expect(pluginAInstalled('nope')).toBe(false);
 });
 
-const present = list([{ pluginKey: '1am.agent-deck', status: 'idle' }]);
+const present = list([{ pluginKey: 'tiagogclemente.agent-ulanzi', status: 'idle' }]);
 
 it('probe: unanswered is null, not "not installed"', async () => {
   const probe = new PluginInstallProbe(() => new Promise(() => {}));

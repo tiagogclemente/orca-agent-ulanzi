@@ -1,5 +1,5 @@
 // Shared by the replay runners: a run must leave the real working tree and the real Agent Deck for Orca data dir
-// (`~/.orca-deck`, `%APPDATA%\orca-deck`) as it found them. Plugin A once wrote its log there from a test.
+// (`~/.orca-ulanzi`, `%APPDATA%\orca-ulanzi`) as it found them. Plugin A once wrote its log there from a test.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';

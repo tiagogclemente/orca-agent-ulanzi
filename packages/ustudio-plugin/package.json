@@ -1,0 +1,9 @@
+{
+  "name": "@orca-agent-deck/ustudio-plugin",
+  "version": "1.1.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "rollup -c"
+  }
+}

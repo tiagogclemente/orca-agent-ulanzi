@@ -2,11 +2,11 @@ node_modules
 dist
 coverage
 .DS_Store
-packages/streamdeck-plugin/pl.1am.orca-agent-deck.sdPlugin/bin
 out
 plugin-logs.txt
-packages/streamdeck-plugin/pl.1am.orca-agent-deck.sdPlugin/logs
 tmp
 .claude/
-orca-deck-diagnostics-*.txt
+orca-ulanzi-diagnostics-*.txt
+orca-plugin/.orca/
 logs/
+packages/ustudio-plugin/com.ulanzi.ulanzistudio.orcaagent.ulanziPlugin/plugin/

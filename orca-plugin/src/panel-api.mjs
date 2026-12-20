@@ -230,8 +230,8 @@ export function createPanelApi(
 const OFFLINE_PUSH_MS = 1000;
 
 /**
- * Tells the panel when the link to the Stream Deck plugin is gone, since it only learns by asking (`deck.get`). A drop
- * is told after `delayMs` of staying down (a switch of the Stream Deck plugin reconnects within that and must not
+ * Tells the panel when the link to the deck service is gone, since it only learns by asking (`deck.get`). A drop
+ * is told after `delayMs` of staying down (a switch of the deck service reconnects within that and must not
  * flicker); the deck B pushes after the next handshake brings the grid back.
  */
 export function createLinkNotifier({ bridge, post, delayMs = OFFLINE_PUSH_MS }) {

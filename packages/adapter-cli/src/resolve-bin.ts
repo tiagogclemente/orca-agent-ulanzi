@@ -40,6 +40,7 @@ function bundleCandidates(
       '/opt/orca/resources/bin/orca',
       '/usr/lib/orca/resources/bin/orca',
       `${home}/.local/bin/orca`,
+      `${home}/.config/orca/linux-orca-cli-shim/orca`,
     ];
   }
   if (platform === 'win32') {

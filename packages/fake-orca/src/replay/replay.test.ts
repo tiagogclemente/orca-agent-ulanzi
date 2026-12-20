@@ -45,7 +45,7 @@ describe('loader', () => {
     const sc = parse(
       '{"v":2,"name":"x","sides":["b"],"keys":{"1":"a","5":{"action":"attention"}},"runtime":false}',
       '{"at":0,"do":"orca.focus","pane":"a"}',
-      '{"at":0,"do":"orca.plugin","key":"1am.agent-deck","status":"absent"}',
+      '{"at":0,"do":"orca.plugin","key":"tiagogclemente.agent-ulanzi","status":"absent"}',
       '{"at":0,"do":"deck.pi.open","key":1}',
       '{"at":0,"do":"deck.pi.send","key":1,"message":{"type":"load"}}',
       '{"at":0,"do":"deck.restart","profile":"opendeck-mac"}',
@@ -60,7 +60,7 @@ describe('loader', () => {
       header,
       '{"at":0,"do":"orca.command","id":"deck.uninstall","resultContains":"Elgato"}',
       '{"at":0,"do":"expect.log","contains":"update"}',
-      '{"at":0,"do":"expect.file","path":".orca-deck","exists":false}',
+      '{"at":0,"do":"expect.file","path":".orca-ulanzi","exists":false}',
     );
     expect(sc.steps).toHaveLength(3);
   });

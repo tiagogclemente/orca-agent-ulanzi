@@ -14,14 +14,14 @@ const hostDirs = () => ({
     homedir: homedir(),
 });
 /**
- * Per-user folder of the bridge discovery file, the slot mappings and plugin A's log: `%APPDATA%\orca-deck` on
- * Windows, `~/.orca-deck` elsewhere.
+ * Per-user folder of the bridge discovery file, the slot mappings and plugin A's log: `%APPDATA%\orca-ulanzi` on
+ * Windows, `~/.orca-ulanzi` elsewhere.
  */
 function deckDataDir({ platform, env, homedir: home } = hostDirs()) {
     return platform === 'win32'
         ? // A worker can start without APPDATA in its environment: fall back to the same per-user folder.
-            win32.join(env['APPDATA'] || win32.join(home, 'AppData', 'Roaming'), 'orca-deck')
-        : posix.join(home, '.orca-deck');
+            win32.join(env['APPDATA'] || win32.join(home, 'AppData', 'Roaming'), 'orca-ulanzi')
+        : posix.join(home, '.orca-ulanzi');
 }
 function defaultDiscoveryPath(h = hostDirs()) {
     return (h.platform === 'win32' ? win32 : posix).join(deckDataDir(h), 'bridge.json');
@@ -58,12 +58,12 @@ const newNonce = () => randomBytes(16).toString('hex');
  * nonce), B answers proofMac(A's nonce, B's nonce).
  */
 const authMac = (token, nonceB, nonceA) => createHmac('sha256', token)
-    .update('orca-deck/auth/v1')
+    .update('orca-ulanzi/auth/v1')
     .update(nonceB)
     .update(nonceA)
     .digest('hex');
 const proofMac = (token, nonceA, nonceB) => createHmac('sha256', token)
-    .update('orca-deck/proof/v1')
+    .update('orca-ulanzi/proof/v1')
     .update(nonceA)
     .update(nonceB)
     .digest('hex');
@@ -83,7 +83,7 @@ const PROTOCOL_VERSION = 2;
 /** Longest line either side accepts (a message is well under 1 KiB); a longer one closes the connection. */
 const MAX_LINE = 256 * 1024;
 /** Every Agent Deck for Orca pipe name starts so; the user name follows. */
-const PIPE_PREFIX = '\\\\.\\pipe\\orca-deck-';
+const PIPE_PREFIX = '\\\\.\\pipe\\orca-ulanzi-';
 /** One message as it goes on the wire. */
 const encodeLine = (msg) => `${JSON.stringify(msg)}\n`;
 /**
@@ -184,8 +184,8 @@ function createBridge({
   let connectedTo = null;
   const sameB = (a, b) => a.pid === b.pid && a.token === b.token;
   /**
-   * Every B writes a new bridge.json, but an open socket never looks at it: after the Stream Deck app is swapped
-   * (Elgato <-> OpenDeck) A would stay on the old B for good. Drop the socket when the file names another B.
+   * Every B writes a new bridge.json, but an open socket never looks at it: after the deck service is restarted
+   * (or its driver changed) A would stay on the old B for good. Drop the socket when the file names another B.
    */
   const follow = setInterval(async () => {
     if (stopped || state !== 'connected' || !ws || !connectedTo) return;
@@ -193,9 +193,7 @@ function createBridge({
     try {
       const now = JSON.parse(await readFile(discoveryPath, 'utf8'));
       if (ws !== socket || sameB(connectedTo, now)) return;
-      log(
-        `bridge: a newer Stream Deck plugin (pid ${now.pid}) owns the discovery file, reconnecting`,
-      );
+      log(`bridge: a newer deck service (pid ${now.pid}) owns the discovery file, reconnecting`);
       delay = retryMs;
       socket.close();
     } catch {
@@ -229,13 +227,13 @@ function createBridge({
       disc = JSON.parse(await readFile(discoveryPath, 'utf8'));
     } catch {
       setState('b-not-running');
-      log('bridge file not found, Stream Deck plugin not running');
+      log('bridge file not found, deck service not running');
       delay = Math.min(delay, pollMs);
       return schedule();
     }
     if (stopped || ws) return;
     if (!(await trustedSocket(disc?.socket, discoveryPath))) {
-      // A 0.3.x Stream Deck plugin names a port: it speaks another bridge major.
+      // A 0.3.x deck service names a port: it speaks another bridge major.
       if (disc?.v !== PROTOCOL_VERSION && typeof disc?.port === 'number') {
         if (!versionNote) {
           versionNote = `B speaks bridge ${String(disc.v)}, this plugin ${PROTOCOL_VERSION}`;
@@ -245,9 +243,7 @@ function createBridge({
           );
         }
       } else
-        log(
-          'bridge: the discovery file names no socket of this user, Stream Deck plugin not running',
-        );
+        log('bridge: the discovery file names no socket of this user, deck service not running');
       setState('b-not-running');
       delay = Math.min(delay, pollMs);
       return schedule();
@@ -325,7 +321,7 @@ function createBridge({
         schedule();
       },
     });
-    // An older Stream Deck plugin never sends a challenge; anything else on the socket may say nothing.
+    // An older deck service never sends a challenge; anything else on the socket may say nothing.
     const deadline = setTimeout(() => {
       if (proven) return;
       log(
@@ -623,22 +619,22 @@ function createRecorder({
   };
 }
 
-// What the status command and the status bar button say about the link to the Stream Deck plugin.
+// What the status command and the status bar button say about the link to the deck service.
 
 /** The bridge state in words. */
 const stateLabel = {
   connected: 'Orca plugin connected',
-  connecting: 'Connecting to the Stream Deck plugin',
-  'b-not-running': 'Stream Deck plugin not running',
-  disconnected: 'Disconnected from the Stream Deck plugin',
+  connecting: 'Connecting to the deck service',
+  'b-not-running': 'deck service not running',
+  disconnected: 'Disconnected from the deck service',
 };
 
 /** One-line status for the command toast, within Orca's 200 character limit; ends with the log file. */
 function statusSummary({ state, deck, seen, tracked, ago, versionNote = null }) {
   const link = !deck
-    ? 'no Stream Deck plugin link'
-    : `Stream Deck app ${deck.connected ? 'connected' : 'not connected'}, ${deck.devices.length} device(s)`;
-  const tail = ' Log: ~/.orca-deck/plugin-a.log';
+    ? 'no deck service link'
+    : `deck service ${deck.connected ? 'connected' : 'not connected'}, ${deck.devices.length} device(s)`;
+  const tail = ' Log: ~/.orca-ulanzi/plugin-a.log';
   const update = versionNote ? 'Update Agent Deck for Orca. ' : '';
   const body = `${update}${stateLabel[state] ?? state}. ${link}. Events ${seen.status} (${seen.forwarded} fwd), last ${ago(seen.lastAt)}; ${tracked} pane(s).`;
   return body.slice(0, 200 - tail.length) + tail;
@@ -647,7 +643,7 @@ function statusSummary({ state, deck, seen, tracked, ago, versionNote = null }) 
 /** The status bar button's id in the manifest (`contributes.statusBarItems`). */
 const STATUS_ITEM = 'deck';
 const OPEN_TIP =
-  'Open Agent Deck: the panel to map terminal panes to Stream Deck keys (shortcut: Cmd+Option+K, Ctrl+Alt+K on Windows and Linux)';
+  'Open Agent Deck: the panel to map terminal panes to Ulanzi deck keys (shortcut: Cmd+Option+U, Ctrl+Alt+U on Windows and Linux)';
 
 /**
  * The status bar button (`contributes.statusBarItems`, id `deck`): it always runs Open panel (the Agent Deck
@@ -669,7 +665,7 @@ function itemFor({ state, deck, versionNote = null, deckConnected = null, urgent
     return {
       text: 'Update Agent Deck',
       tone: 'warning',
-      tooltip: 'The Orca and Stream Deck plugins are from different releases: update both',
+      tooltip: 'The Orca plugin and the deck service are from different releases: update both',
     };
   if (state === 'connecting') return null;
   if (state !== 'connected')
@@ -677,13 +673,13 @@ function itemFor({ state, deck, versionNote = null, deckConnected = null, urgent
       text: 'Deck offline',
       tone: 'warning',
       tooltip:
-        'Agent Deck: the Stream Deck plugin is not running (open the Elgato app or OpenDeck)',
+        'Agent Deck: the deck service is not running (systemctl --user start orca-agent-ulanzi)',
     };
   if (!(deckConnected ?? deck?.connected ?? false))
     return {
-      text: 'No Stream Deck',
+      text: 'No Ulanzi deck',
       tone: 'warning',
-      tooltip: 'Agent Deck: the Stream Deck app shows no device with Agent Deck keys',
+      tooltip: 'Agent Deck: the deck service shows no Ulanzi deck with Agent Deck keys',
     };
   if (urgent > 0)
     return {
@@ -928,8 +924,8 @@ function createPanelApi(
 const OFFLINE_PUSH_MS = 1000;
 
 /**
- * Tells the panel when the link to the Stream Deck plugin is gone, since it only learns by asking (`deck.get`). A drop
- * is told after `delayMs` of staying down (a switch of the Stream Deck plugin reconnects within that and must not
+ * Tells the panel when the link to the deck service is gone, since it only learns by asking (`deck.get`). A drop
+ * is told after `delayMs` of staying down (a switch of the deck service reconnects within that and must not
  * flicker); the deck B pushes after the next handshake brings the grid back.
  */
 function createLinkNotifier({ bridge, post, delayMs = OFFLINE_PUSH_MS }) {
@@ -962,7 +958,7 @@ function createLinkNotifier({ bridge, post, delayMs = OFFLINE_PUSH_MS }) {
 
 // Agent Deck for Orca plugin A (trusted-worker). Built into orca-plugin/main.mjs, one ESM file Orca loads, by
 // `pnpm orca:build`: edit these sources, never the bundle.
-// Finds plugin B (the Stream Deck plugin) through its discovery file, proves the shared token,
+// Finds plugin B (the deck service, orca-agent-ulanzi) through its discovery file, proves the shared token,
 // forwards agent status, and reconnects on every activate.
 // Never log tokens or terminal content.
 
@@ -996,7 +992,7 @@ const logWritten = () => logQueue;
 
 /**
  * Removes the Agent Deck for Orca data dir (bridge.json, mappings.json, this plugin's log) and nothing else: the target must be
- * exactly what `deckDataDir` says and end in `orca-deck` or `.orca-deck`, never the home dir or a root.
+ * exactly what `deckDataDir` says and end in `orca-ulanzi` or `.orca-ulanzi`, never the home dir or a root.
  */
 async function removeDeckData(target, h = hostDirs(), remove = rm) {
   const want = deckDataDir(h);
@@ -1004,7 +1000,7 @@ async function removeDeckData(target, h = hostDirs(), remove = rm) {
   const name = p.basename(want);
   if (
     target !== want ||
-    (name !== 'orca-deck' && name !== '.orca-deck') ||
+    (name !== 'orca-ulanzi' && name !== '.orca-ulanzi') ||
     want === h.homedir ||
     p.dirname(want) === want
   )
@@ -1018,7 +1014,7 @@ const UNINSTALL_CONFIRM_MS = 10_000;
 
 /** What the "Uninstall" toast says (max 200 characters): the data is gone, the two plugins are removed by hand. */
 const uninstallText = (dir) =>
-  `Removed ${dir}. Remove the Stream Deck plugin too, or it recreates your mappings (Elgato app: Preferences, Plugins; OpenDeck: Plugins), then this plugin in Orca Settings.`.slice(
+  `Removed ${dir}. Remove the deck service too, or it recreates your mappings (stop it: systemctl --user disable --now orca-agent-ulanzi), then this plugin in Orca Settings.`.slice(
     0,
     200,
   );
@@ -1046,7 +1042,7 @@ async function activate(orca) {
   let shownItem = '';
   let lastDeck = { session: -1, connected: null, urgent: 0 };
   /**
-   * Whether the Stream Deck app shows a device: the last `deckState` of this connection, else what `helloAck` said.
+   * Whether the deck service shows a device: the last `deckState` of this connection, else what `helloAck` said.
    * `helloAck` alone goes stale when the deck connects (or goes) after the handshake.
    */
   const deckConnected = () => {
@@ -1146,8 +1142,8 @@ async function activate(orca) {
     await bridge.ensure();
     await new Promise((r) => setTimeout(r, 300));
     if (bridge.status().state !== 'connected')
-      return outcome('B not running', 'Stream Deck plugin not running');
-    if (!deckConnected()) return outcome('deck not connected', 'Stream Deck not connected');
+      return outcome('B not running', 'deck service not running');
+    if (!deckConnected()) return outcome('deck not connected', 'Ulanzi deck not connected');
     const opened = await panelApi.open(PANEL_ID);
     if (!opened.ok)
       return outcome(
@@ -1184,7 +1180,7 @@ async function activate(orca) {
     uninstalled = true;
     await removeDeckData(dir);
     orca.log?.(
-      `uninstall: removed ${dir}; remove the Stream Deck plugin in the Elgato app or OpenDeck, then this plugin in Orca`,
+      `uninstall: removed ${dir}; stop the deck service (systemctl --user disable --now orca-agent-ulanzi), then remove this plugin in Orca`,
     );
     return uninstallText(dir);
   });
@@ -1216,13 +1212,13 @@ async function activate(orca) {
     );
     log(
       deck
-        ? `status: Stream Deck app ${deck.connected ? 'connected' : 'not connected'}, ${deck.devices.length} device(s)${deck.devices.map((d) => ` ${d.model}/${d.keys} keys`).join(',')}`
-        : `status: no Stream Deck plugin link (discovery file ${bridge.discoveryPath})`,
+        ? `status: deck service ${deck.connected ? 'connected' : 'not connected'}, ${deck.devices.length} device(s)${deck.devices.map((d) => ` ${d.model}/${d.keys} keys`).join(',')}`
+        : `status: no deck service link (discovery file ${bridge.discoveryPath})`,
     );
     log(
       `status: agent events ${seen.status} (${seen.forwarded} forwarded), last ${ago(seen.lastAt)}; ${forwarder.size()} pane(s) tracked`,
     );
-    log(`status: log file ${logFile}; also: orca plugin logs 1am.agent-deck`);
+    log(`status: log file ${logFile}; also: orca plugin logs tiagogclemente.agent-ulanzi`);
     // Orca's Logs pane never shows orca.log output, but it shows a returned string (max 200 chars)
     // as the toast description of the palette command. This is the visible result.
     return statusSummary({ state, deck, seen, tracked: forwarder.size(), ago, versionNote });

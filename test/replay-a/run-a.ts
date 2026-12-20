@@ -19,7 +19,7 @@ import type { Scenario, Step } from '@orca-agent-deck/fake-orca';
  * conditions to arrive (never a fixed sleep) except a short settle to catch frames that should not be there.
  *
  * Test-only workaround: A has no stop handle and real Orca kills the worker process on idle-out, so every worker
- * start here gets a new HOME (A reads `$HOME/.orca-deck/bridge.json` on each connect) and the old discovery file
+ * start here gets a new HOME (A reads `$HOME/.orca-ulanzi/bridge.json` on each connect) and the old discovery file
  * is removed; the old instance then finds nothing and stays quiet instead of fighting the new one over B.
  */
 
@@ -140,7 +140,7 @@ class FakeB {
 export async function runA(sc: Scenario, env: Env): Promise<void> {
   const root = await mkdtemp(join(tmpdir(), 'replay-a-'));
   const homeOf = (g: number) => join(root, `home${g}`);
-  const discoveryOf = (g: number) => join(homeOf(g), '.orca-deck', 'bridge.json');
+  const discoveryOf = (g: number) => join(homeOf(g), '.orca-ulanzi', 'bridge.json');
   const b = new FakeB(discoveryOf(1));
   let gen = 0;
   let worker: Worker | null = null;
@@ -148,11 +148,11 @@ export async function runA(sc: Scenario, env: Env): Promise<void> {
   const realHome = process.env.HOME;
 
   const activate = async (sameHome = false) => {
-    // A reads `$HOME/.orca-deck/bridge.json` on every connect; a new HOME per start also lets an old
+    // A reads `$HOME/.orca-ulanzi/bridge.json` on every connect; a new HOME per start also lets an old
     // instance of A (which has no way to be killed here) find nothing and stay quiet. `sameHome` is a worker
     // that restarts where the last one ran, for what it left on disk.
     if (!sameHome || gen === 0) gen++;
-    await mkdir(join(homeOf(gen), '.orca-deck'), { recursive: true, mode: 0o700 });
+    await mkdir(join(homeOf(gen), '.orca-ulanzi'), { recursive: true, mode: 0o700 });
     process.env.HOME = homeOf(gen);
     if (gen > 1 && !sameHome) await b.move(discoveryOf(gen));
     worker = await env.mountWorker(env.plugin, {
@@ -243,7 +243,7 @@ export async function runA(sc: Scenario, env: Env): Promise<void> {
   };
 
   try {
-    await mkdir(join(homeOf(1), '.orca-deck'), { recursive: true, mode: 0o700 });
+    await mkdir(join(homeOf(1), '.orca-ulanzi'), { recursive: true, mode: 0o700 });
     await b.up();
     if (!sc.steps.some((s) => s.do === 'orca.activate')) await activate();
     for (let i = 0; i < sc.steps.length;) {

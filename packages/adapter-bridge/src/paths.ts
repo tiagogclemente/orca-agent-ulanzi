@@ -18,14 +18,14 @@ export const hostDirs = (): HostDirs => ({
 });
 
 /**
- * Per-user folder of the bridge discovery file, the slot mappings and plugin A's log: `%APPDATA%\orca-deck` on
- * Windows, `~/.orca-deck` elsewhere.
+ * Per-user folder of the bridge discovery file, the slot mappings and plugin A's log: `%APPDATA%\orca-ulanzi` on
+ * Windows, `~/.orca-ulanzi` elsewhere.
  */
 export function deckDataDir({ platform, env, homedir: home }: HostDirs = hostDirs()): string {
   return platform === 'win32'
     ? // A worker can start without APPDATA in its environment: fall back to the same per-user folder.
-      win32.join(env['APPDATA'] || win32.join(home, 'AppData', 'Roaming'), 'orca-deck')
-    : posix.join(home, '.orca-deck');
+      win32.join(env['APPDATA'] || win32.join(home, 'AppData', 'Roaming'), 'orca-ulanzi')
+    : posix.join(home, '.orca-ulanzi');
 }
 
 export function defaultDiscoveryPath(h: HostDirs = hostDirs()): string {
