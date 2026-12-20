@@ -733,9 +733,11 @@ test('the key colours legend shows the theme in use, follows a change and folds 
   assert.ok(view.find({ text: 'Needs you' }));
   assert.ok(view.find({ text: 'Host down' }));
   assert.equal(pictures().length, 9);
-  assert.ok(pictures().every((src) => String(src).startsWith('images/legend/jewel-')));
+  assert.ok(pictures().every((src) => String(src).startsWith('orca-plugin/images/legend/jewel-')));
   await view.post('deck.changed', { status: 'ok', deck: look('graphite') });
-  assert.ok(pictures().every((src) => String(src).startsWith('images/legend/graphite-')));
+  assert.ok(
+    pictures().every((src) => String(src).startsWith('orca-plugin/images/legend/graphite-')),
+  );
   await view.press({ text: '1' });
   assert.equal(view.findAll({ type: 'Collapsible' }).length, 1);
   assert.ok(!view.find({ text: 'Needs you' }));

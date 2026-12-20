@@ -137,7 +137,7 @@ export function createBridge({
           versionNote = `B speaks bridge ${String(disc.v)}, this plugin ${PROTOCOL_VERSION}`;
           onChange();
           log(
-            `bridge: ${versionNote}: update Agent Deck for Orca (both plugins from the same release)`,
+            `bridge: ${versionNote}: update Agent Deck for Ulanzi (both plugins from the same release)`,
           );
         }
       } else
@@ -168,7 +168,7 @@ export function createBridge({
           versionNote = `B speaks bridge ${String(msg.v)}, this plugin ${PROTOCOL_VERSION}`;
           onChange();
           log(
-            `bridge: ${versionNote}: update Agent Deck for Orca (both plugins from the same release)`,
+            `bridge: ${versionNote}: update Agent Deck for Ulanzi (both plugins from the same release)`,
           );
           return socket.close();
         }
@@ -201,7 +201,7 @@ export function createBridge({
           delay = retryMs;
           deck = msg.deck ?? null;
           session++;
-          log('connected to Agent Deck for Orca');
+          log('connected to Agent Deck for Ulanzi');
           onChange();
           onAck(msg);
         } else if (msg?.type) {
@@ -225,7 +225,7 @@ export function createBridge({
       log(
         challenge
           ? 'bridge: the peer on the bridge socket sent no proof, closing'
-          : 'bridge: no challenge on the bridge socket (not Agent Deck for Orca), closing',
+          : 'bridge: no challenge on the bridge socket (not Agent Deck for Ulanzi), closing',
       );
       socket.close();
     }, handshakeMs);

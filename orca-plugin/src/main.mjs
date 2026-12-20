@@ -1,4 +1,4 @@
-// Agent Deck for Orca plugin A (trusted-worker). Built into orca-plugin/main.mjs, one ESM file Orca loads, by
+// Agent Deck for Ulanzi plugin A (trusted-worker). Built into orca-plugin/main.mjs, one ESM file Orca loads, by
 // `pnpm orca:build`: edit these sources, never the bundle.
 // Finds plugin B (the deck service, orca-agent-ulanzi) through its discovery file, proves the shared token,
 // forwards agent status, and reconnects on every activate.
@@ -54,7 +54,7 @@ const fileLog = (msg, file = logPath()) => {
 export const logWritten = () => logQueue;
 
 /**
- * Removes the Agent Deck for Orca data dir (bridge.json, mappings.json, this plugin's log) and nothing else: the target must be
+ * Removes the Agent Deck for Ulanzi data dir (bridge.json, mappings.json, this plugin's log) and nothing else: the target must be
  * exactly what `deckDataDir` says and end in `orca-ulanzi` or `.orca-ulanzi`, never the home dir or a root.
  */
 export async function removeDeckData(target, h = hostDirs(), remove = rm) {
@@ -265,7 +265,7 @@ export default async function activate(orca) {
     await bridge.ensure();
     await new Promise((r) => setTimeout(r, 300));
     const { state, deck, versionNote } = bridge.status();
-    if (versionNote) log(`status: update Agent Deck for Orca: ${versionNote}`);
+    if (versionNote) log(`status: update Agent Deck for Ulanzi: ${versionNote}`);
     // Never a toast or OS notification: the deck is the attention surface and notifications may be off.
     // Counts and ages only, never pane titles, terminal content or the bridge token.
     const ago = (t) => (t ? `${Math.round((Date.now() - t) / 1000)}s ago` : 'none yet');
