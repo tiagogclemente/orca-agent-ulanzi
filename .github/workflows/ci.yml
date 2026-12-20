@@ -1,12 +1,15 @@
 # CI of orca-agent-ulanzi.
 #
-# BRANCH FLOW: feature/* -> staging -> main.
-#   - `staging` collects the merged work and gets its own run on every push;
-#   - `main` is the published branch and takes a pull request from `staging` only (job `branch-flow`);
+# BRANCH FLOW: work branch (from staging) -> staging -> main, and only `main` and `staging` live on.
+#   - every change starts on a work branch made from `staging` and comes back by a pull request into `staging`;
+#   - `staging` collects the validated work and gets its own run on every push;
+#   - `main` is the published branch and takes a pull request from `staging` only (job `branch-flow`), and only with a
+#     version that has no tag yet (`scripts/ci/release-tag.sh check`);
+#   - a push to `main` tags its version `vX.Y.Z` (job `release-tag`), which Orca's plugin list picks up;
 #   - pull requests run every check below.
 # Runs on pull requests and on pushes to `staging` and `main`; a push to any other branch runs nothing.
 #
-# No job reads a secret. Network use beyond the runner: pnpm packages, the pinned gitleaks release (checksum
+# No job reads a secret; `release-tag` writes a tag with the workflow token. Network use beyond the runner: pnpm packages, the pinned gitleaks release (checksum
 # checked) and apt for exiftool.
 
 name: CI
@@ -30,6 +33,9 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Pull requests into main come from staging
         env:
           TARGET: ${{ github.base_ref }}
@@ -42,6 +48,9 @@ jobs:
             exit 1
           fi
           echo "OK: $SOURCE -> $TARGET follows the flow."
+      - name: A promotion to main releases a new version
+        if: github.base_ref == 'main'
+        run: scripts/ci/release-tag.sh check
 
   check:
     runs-on: ubuntu-latest
@@ -69,6 +78,20 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y libimage-exiftool-perl
           scripts/check-image-metadata.sh
+
+  # A push to main registers its version: the annotated tag vX.Y.Z on that commit. Fails when main moved without a new
+  # version (the tag is on another commit). The only job that writes: it pushes the tag, nothing else.
+  release-tag:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, eol, secrets]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: scripts/ci/release-tag.sh tag
 
   # Files compared byte for byte (the Orca plugin bundle) and the daemon patches must stay LF in a Windows clone
   # (core.autocrlf=true); the runner is Linux and would not see the change, so the check simulates that clone.
