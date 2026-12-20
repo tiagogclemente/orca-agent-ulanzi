@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased] - Agent Deck for Ulanzi
+## [1.2.0] - 2026-12-20 - Agent Deck for Ulanzi
 
 First version of the fork for the Ulanzi D200. The Orca plugin and the key logic are those of Agent Deck for Orca
 1.1.0.

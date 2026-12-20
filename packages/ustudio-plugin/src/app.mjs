@@ -76,7 +76,7 @@ function connectService() {
   s.setEncoding('utf8');
   s.on('connect', () =>
     s.write(
-      `${JSON.stringify({ t: 'hello', token: d.token, v: PROTOCOL, plugin: 'ustudio 1.1.0' })}\n`,
+      `${JSON.stringify({ t: 'hello', token: d.token, v: PROTOCOL, plugin: 'ustudio 1.2.0' })}\n`,
     ),
   );
   s.on('data', (chunk) => {

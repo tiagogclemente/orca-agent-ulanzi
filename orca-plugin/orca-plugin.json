@@ -3,8 +3,10 @@
   "execution": "trusted-worker",
   "id": "agent-ulanzi",
   "name": "Agent Deck for Ulanzi",
-  "version": "1.1.0",
-  "description": "See at a glance which Orca agent needs you. Each pane gets a key on an Ulanzi deck (D200) that shows its state and focuses the pane when pressed.",
+  "version": "1.2.0",
+  "description": "See at a glance which Orca agent needs you. Each pane gets a key on an Ulanzi deck (D200) that shows its state and focuses the pane when pressed. Needs the Agent Deck deck service on Linux: see the README to install it.",
+  "license": "MIT",
+  "repository": "https://github.com/tiagogclemente/orca-agent-ulanzi",
   "icon": "images/icon.png",
   "cover": {
     "path": "images/cover.png",
