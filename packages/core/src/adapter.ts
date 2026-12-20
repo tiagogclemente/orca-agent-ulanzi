@@ -87,9 +87,22 @@ export interface AdapterHealth {
   fast?: boolean;
 }
 
+/**
+ * A pane that another pane's agent started through Orca's orchestration (a worker, `parentPaneKey` in Orca's
+ * `worktree ps`). Orca keeps the link itself, so it holds for every agent vendor.
+ */
+export interface PaneLink {
+  paneKey: string;
+  parentPaneKey: string;
+  /** The task Orca dispatched to it, when it has one. */
+  taskTitle?: string | null;
+}
+
 export interface Snapshot {
   panes: PaneInfo[];
   statuses: PaneStatusEvent[];
+  /** Which panes were started by which (Orca's orchestration). Absent: the adapter cannot tell. */
+  links?: PaneLink[];
   /** Hosts whose panes are missing from the snapshot. */
   omittedHostIds: string[];
   /**

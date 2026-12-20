@@ -431,13 +431,19 @@ function groupOf(p) {
   return [host, p.repo, p.branch].filter(Boolean).join(' > ');
 }
 
-/** What the row says under its name: the agent and the marks; the host is in the group header, the key in the badge. */
+/**
+ * What the row says under its name: the agent, the marks, its workers (Orca's orchestration) and, for a worker, its
+ * task; the host is in the group header, the key in the badge.
+ */
 function paneLine(p) {
   const t = texts();
   const bits = [];
   if (p.agent) bits.push(p.agent);
   if (p.focused) bits.push(t.focused);
   if (p.lastPressed) bits.push(t.lastOpened);
+  if (p.parallel?.waiting) bits.push(t.workersWaiting(p.parallel.waiting));
+  if (p.parallel) bits.push(t.parallel(p.parallel.working, p.parallel.total));
+  if (p.task) bits.push(t.task(p.task));
   return bits.join(' · ');
 }
 
