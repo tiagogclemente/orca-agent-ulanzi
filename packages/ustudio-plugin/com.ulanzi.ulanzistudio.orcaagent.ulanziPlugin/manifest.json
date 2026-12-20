@@ -3,7 +3,7 @@
   "Name": "Orca Agents",
   "Description": "Orca agent panes on your Ulanzi keys: each key shows a pane's state and focuses it when pressed. Needs the orca-agent-ulanzi service and Orca plugin.",
   "Icon": "resources/icon.png",
-  "Version": "1.2.0",
+  "Version": "1.3.0",
   "Category": "Orca Agents",
   "CategoryIcon": "resources/icon.png",
   "CodePath": "plugin/app.js",

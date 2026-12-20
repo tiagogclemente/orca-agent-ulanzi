@@ -31,6 +31,8 @@ describe('deckText', () => {
     }
     expect(deckText('working 12s', 'pt')).toBe('trabalhando 12s');
     expect(deckText('done 7m', 'es')).toBe('lista 7m');
+    expect(deckText('2 parallel', 'pt')).toBe('2 em paralelo');
+    expect(deckText('worker needs you', 'es')).toBe('worker te necesita');
   });
 
   it('keeps names and the "+N" of panes on no key', () => {

@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [1.3.0] - 2026-12-20
+
+### Added
+
+- **Parallel sessions on the coordinator's key.** When an agent starts workers through Orca's orchestration (any
+  vendor: Orca keeps the link), its key no longer reads "done" while they run: it stays working with "2 parallel",
+  and turns to "worker needs you" when a worker waits for a permission or an answer. The Attention key leads to that
+  worker and no longer counts the coordinator as finished while its workers run. The Agent Deck panel's pane list
+  says "2 of 3 in parallel" on the coordinator and the task on each worker. Subagents inside one agent's session are
+  not shown: Orca does not report them reliably yet.
+
 ## [1.2.0] - 2026-12-20 - Agent Deck for Ulanzi
 
 First version of the fork for the Ulanzi D200. The Orca plugin and the key logic are those of Agent Deck for Orca

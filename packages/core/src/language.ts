@@ -36,6 +36,7 @@ const WORDS: Words = {
   done: ['pronta', 'lista'],
   error: ['erro', 'error'],
   stopped: ['parada', 'detenida'],
+  'worker needs you': ['worker pede você', 'worker te necesita'],
   Failed: ['Falhou', 'Falló'],
   'Map in Orca': ['Mapeie no Orca', 'Asigne en Orca'],
   'Orca not running': ['Orca fechado', 'Orca cerrado'],
@@ -65,6 +66,7 @@ const WORDS: Words = {
 /** Texts with a number or a name in them: the English pattern and the translation of what surrounds the match. */
 const PATTERNS: readonly [RegExp, (m: RegExpMatchArray, l: 'pt' | 'es') => string][] = [
   [/^working (\d+)s$/, (m, l) => `${l === 'pt' ? 'trabalhando' : 'trabajando'} ${m[1]}s`],
+  [/^(\d+) parallel$/, (m, l) => `${m[1]} ${l === 'pt' ? 'em paralelo' : 'en paralelo'}`],
   [/^done (\d+)m$/, (m, l) => `${l === 'pt' ? 'pronta' : 'lista'} ${m[1]}m`],
   [/^(\d+) finished$/, (m, l) => `${m[1]} ${l === 'pt' ? 'prontas' : 'listas'}`],
   [/^(\d+) (host down|hosts down)$/, (m, l) => `${m[1]} ${word(m[2] ?? '', l)}`],

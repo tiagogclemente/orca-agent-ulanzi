@@ -6,6 +6,7 @@ import type {
   HostInfo,
   OrcaAdapter,
   PaneInfo,
+  PaneLink,
   PaneStatusEvent,
   Snapshot,
 } from '@orca-agent-deck/core';
@@ -192,6 +193,7 @@ export class CliAdapter implements OrcaAdapter {
         const r = await this.snapshotOne(env.id);
         local.panes.push(...r.panes);
         local.statuses.push(...r.statuses);
+        local.links = [...(local.links ?? []), ...(r.links ?? [])];
         paired.push({
           id: env.id,
           census: { omitted: r.omittedHostIds, down: r.downHostIds ?? [] },
@@ -289,8 +291,15 @@ export class CliAdapter implements OrcaAdapter {
       sidebarRank: rankOf(t),
     }));
     const statuses: PaneStatusEvent[] = [];
+    const links: PaneLink[] = [];
     for (const wt of ps.result.worktrees) {
       for (const a of wt.agents) {
+        if (a.parentPaneKey)
+          links.push({
+            paneKey: a.paneKey,
+            parentPaneKey: a.parentPaneKey,
+            taskTitle: a.taskTitle ?? null,
+          });
         const state = (a.mainAgent?.state ?? a.state) as AgentRawState;
         if (!RAW_STATES.has(state)) continue;
         statuses.push({
@@ -326,6 +335,7 @@ export class CliAdapter implements OrcaAdapter {
     return {
       panes,
       statuses,
+      links,
       omittedHostIds: [...omitted],
       downHostIds: unreachableHostIds(termScope, psScope),
       busyHostIds: [...busy],

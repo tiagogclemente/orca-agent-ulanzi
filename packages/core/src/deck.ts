@@ -9,7 +9,14 @@ import {
 import { isLocalHost, LOCAL_HOST, parseHostId, readableHostId } from './host-id.ts';
 import { MappingStore, type PaneBinding, type SlotPosition } from './mapping.ts';
 import { PaneRegistry } from './registry.ts';
-import type { AssignResult, PressResult, Raise, SlotConfig, SlotView } from './deck-types.ts';
+import type {
+  AssignResult,
+  Parallel,
+  PressResult,
+  Raise,
+  SlotConfig,
+  SlotView,
+} from './deck-types.ts';
 import { Reconciler, bindingOf } from './reconciler.ts';
 import { PANEL_PANES_MAX, paneRows, paneSuffix, type PaneRow } from './picker.ts';
 import { ShellActivity } from './shell-activity.ts';
@@ -433,10 +440,15 @@ export class DeckController {
     const down = new Set(this.snapshot.omittedHostIds);
     const live = new Set(this.snapshot.panes.map((p) => p.paneKey));
     const missing = this.reconciler.missingRemotePanes(live);
+    const tasks = new Map((this.snapshot.links ?? []).map((l) => [l.paneKey, l.taskTitle]));
     return paneRows([...this.snapshot.panes, ...missing], {
       stateOf: (p) => deriveDeckState(this.observe(p.paneKey, p, down.has(p.hostId))).state,
       hostName: (p) => this.hostName(p.hostId, p.hostName),
       onKey: keyOf && ((p) => this.keyOnDeck(p, keyOf)),
+    }).map((r) => {
+      const parallel = this.parallelOf(r.paneKey);
+      const task = tasks.get(r.paneKey);
+      return { ...r, ...(parallel ? { parallel } : {}), ...(task ? { task } : {}) };
     });
   }
 
@@ -662,8 +674,11 @@ export class DeckController {
       if (down.has(p.hostId)) return null;
       const av = this.acks.view(p.paneKey, now);
       const status = this.statusByKey.get(p.paneKey);
+      const own = deriveDeckState(this.observe(p.paneKey, p, false)).state;
+      // A pane that finished while its workers still run is not "finished" yet: it waits for them.
+      const workersRun = own === 'completed' && (this.parallelOf(p.paneKey)?.working ?? 0) > 0;
       return {
-        state: deriveDeckState(this.observe(p.paneKey, p, false)).state,
+        state: workersRun ? 'working' : own,
         unread: av?.unread,
         beforeStart: av?.beforeStart ?? false,
         startedAt: status?.stateStartedAt ?? 0,
@@ -744,7 +759,10 @@ export class DeckController {
     const av = d.stale ? undefined : this.acks.view(b.paneKey, Date.now());
     const acked =
       av && av.state !== av.from && av.state === 'idle' && av.from === d.state ? av : undefined;
-    const shown = acked ? 'idle' : d.state;
+    const own = acked ? 'idle' : d.state;
+    const parallel = pane ? this.parallelOf(pane.paneKey) : undefined;
+    const through = d.stale ? undefined : throughWorkers(own, parallel);
+    const shown = through?.state ?? own;
     return {
       state: shown,
       stale: d.stale,
@@ -755,12 +773,51 @@ export class DeckController {
         !!pane &&
         ((this.focusedKey && this.isFocused(pane)) ||
           (!this.focusedKey && this.pressedKey === pane.paneKey)),
-      line2: acked
-        ? `done ${acked.doneMinutes ?? 0}m`
-        : lineTwo(d.state, {
-            elapsedMs: status ? Date.now() - status.stateStartedAt : 0,
-            agentName: kind,
-          }),
+      line2:
+        through?.line2 ??
+        (acked
+          ? `done ${acked.doneMinutes ?? 0}m`
+          : lineTwo(d.state, {
+              elapsedMs: status ? Date.now() - status.stateStartedAt : 0,
+              agentName: kind,
+            })),
+      ...(parallel ? { parallel } : {}),
     };
   }
+
+  /**
+   * The workers `paneKey`'s agent started through Orca's orchestration that are still open, by what they do now.
+   * Undefined when it has none. A worker's state is its own live one, as its own key would show it.
+   */
+  parallelOf(paneKey: string): Parallel | undefined {
+    const kids = (this.snapshot.links ?? []).filter((l) => l.parentPaneKey === paneKey);
+    let working = 0;
+    let waiting = 0;
+    let total = 0;
+    for (const l of kids) {
+      const pane = this.snapshot.panes.find((p) => p.paneKey === l.paneKey);
+      if (!pane) continue;
+      const st = this.paneState(pane);
+      if (st === null || st === 'offline') continue;
+      total++;
+      if (st === 'working') working++;
+      else if (st === 'needs_input' || st === 'awaiting_reply') waiting++;
+    }
+    return total ? { working, waiting, total } : undefined;
+  }
+}
+
+/**
+ * What a pane's key shows through its workers, when its own agent is done or idle: a worker that needs the user
+ * makes the key ask for the user (the Attention key leads to the worker itself), else running workers keep it
+ * working. Undefined when the pane's own state stands: it is busy itself, or has no open worker.
+ */
+export function throughWorkers(
+  own: DeckState,
+  parallel: Parallel | undefined,
+): { state: DeckState; line2: string } | undefined {
+  if (!parallel || (own !== 'completed' && own !== 'idle')) return undefined;
+  if (parallel.waiting > 0) return { state: 'needs_input', line2: 'worker needs you' };
+  if (parallel.working > 0) return { state: 'working', line2: `${parallel.working} parallel` };
+  return undefined;
 }

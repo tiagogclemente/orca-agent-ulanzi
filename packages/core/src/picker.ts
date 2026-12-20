@@ -1,5 +1,6 @@
 import type { PaneInfo } from './adapter.ts';
 import { isLocalHost } from './host-id.ts';
+import type { Parallel } from './deck-types.ts';
 import type { DeckState } from './status.ts';
 
 /** One pane the key settings and the Orca panel offer (the `deckState.panes` entry). */
@@ -28,6 +29,10 @@ export interface PaneRow {
    * the panel's best guess for a pane to offer first (set by `panelPanes`).
    */
   lastPressed?: boolean;
+  /** The workers this pane's agent started through Orca, when it has open ones (set by `listPanes`). */
+  parallel?: Parallel;
+  /** The task Orca dispatched to this pane, when it is a worker (set by `listPanes`). */
+  task?: string;
 }
 
 /** The panel lists at most this many panes: the frame stays far under the bridge's 256 KiB. */
