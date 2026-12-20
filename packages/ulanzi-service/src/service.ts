@@ -37,12 +37,12 @@ export const blankPng = (size: number): Buffer =>
     .render()
     .asPng();
 
-/** The Back key of a daemon page: an arrow and "Back", in the Graphite colours of the other keys. */
+/** The Back key of a daemon page, 144 units wide: an arrow and "Back", in the Graphite colours of the other keys. */
+export const BACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144"><rect width="144" height="144" fill="#202124"/><path d="M62 46 L38 70 L62 94 M40 70 H104" fill="none" stroke="#c9ccd1" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><text x="72" y="126" text-anchor="middle" font-family="Helvetica, Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="20" font-weight="700" fill="#c9ccd1">Back</text></svg>`;
+
+/** The Back key as a PNG of `size` pixels. */
 export const backPng = (size: number): Buffer =>
-  new Resvg(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144"><rect width="144" height="144" fill="#202124"/><path d="M62 46 L38 70 L62 94 M40 70 H104" fill="none" stroke="#c9ccd1" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><text x="72" y="126" text-anchor="middle" font-family="Helvetica, Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="20" font-weight="700" fill="#c9ccd1">Back</text></svg>`,
-    { fitTo: { mode: 'width', value: size }, font: { loadSystemFonts: true } },
-  )
+  new Resvg(BACK_SVG, { fitTo: { mode: 'width', value: size }, font: { loadSystemFonts: true } })
     .render()
     .asPng();
 

@@ -22,6 +22,7 @@ First version of the fork for the Ulanzi D200. The Orca plugin and the key logic
 - Plugin id `tiagogclemente.agent-ulanzi`, data folder `~/.orca-ulanzi` and shortcut Ctrl+Alt+U, so the fork and the
   original can be installed side by side.
 - Texts in the Orca plugin name the deck service and the Ulanzi deck instead of the Stream Deck.
+- The Orca plugin's listing images show a Ulanzi D200, drawn by the key renderer (`packages/ulanzi-service/scripts/showcase.ts`), instead of a Stream Deck.
 
 ### Removed
 
