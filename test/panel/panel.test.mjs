@@ -144,7 +144,7 @@ test('picking replaces what a mapped key shows and a pane on another key moves',
   await view.unmount();
 });
 
-test('says to update the Stream Deck plugin when it sends no pane list, and still offers the focused pane', async () => {
+test('says to update the deck service when it sends no pane list, and still offers the focused pane', async () => {
   const old = { ...deck };
   delete old.panes;
   const view = await mount(panel, {
@@ -153,7 +153,7 @@ test('says to update the Stream Deck plugin when it sends no pane list, and stil
   await view.press({ text: '2' });
   assert.ok(
     view.find({
-      text: 'The pane list needs a newer Stream Deck plugin: update it to choose any pane.',
+      text: 'The pane list needs a newer deck service: update it to choose any pane.',
     }),
   );
   assert.ok(!view.find({ text: 'Orca lists no terminal panes.' }));
@@ -171,8 +171,8 @@ test('says to update the Stream Deck plugin when it sends no pane list, and stil
 
 test('says what is wrong instead of drawing a grid', async () => {
   for (const [status, text] of [
-    ['update', 'Update the Stream Deck plugin: it is older than this one.'],
-    ['offline', 'The Stream Deck plugin is not running.'],
+    ['update', 'Update the deck service: it is older than this one.'],
+    ['offline', 'The deck service is not running.'],
   ]) {
     const view = await mount(panel, {
       host: mockHost({ requests: { 'deck.get': () => ({ status }) } }),
@@ -534,7 +534,7 @@ test('a pushed offline replaces the grid and closes the open key, the next deck 
   await view.press({ text: '1' });
   assert.ok(view.find({ text: 'Key 1' }));
   await view.post('deck.changed', { status: 'offline' });
-  assert.ok(view.find({ text: 'The Stream Deck plugin is not running.' }));
+  assert.ok(view.find({ text: 'The deck service is not running.' }));
   assert.ok(!view.find({ text: 'Key 1' }));
   assert.ok(!view.find({ text: '2' }), 'no grid');
   await view.post('deck.changed', { status: 'ok', deck });
@@ -714,6 +714,48 @@ test('no Theme select before B reports the stored theme, or for a Stream Deck pl
   const view = await mount(panel, { host });
   assert.ok(view.find({ text: '1' }));
   assert.ok(!view.find({ label: 'Theme' }));
+  assert.deepEqual(view.errors, []);
+  await view.unmount();
+});
+
+test('the key colours legend shows the theme in use, follows a change and folds while a key is open', async () => {
+  const look = (keyTheme) => deckOf(5, 3, { appearance: { keyTheme, highContrast: false } });
+  const host = mockHost({
+    requests: {
+      'deck.get': () => ({ status: 'ok', deck: look('jewel') }),
+      'deck.panelSelect': () => ({ ok: true }),
+      'deck.panelView': () => ({ ok: true }),
+      'deck.panelLog': () => ({ ok: true }),
+    },
+  });
+  const view = await mount(panel, { host });
+  const pictures = () => view.findAll({ type: 'Image' }).map((i) => i.props?.src ?? i.src);
+  assert.ok(view.find({ text: 'Needs you' }));
+  assert.ok(view.find({ text: 'Host down' }));
+  assert.equal(pictures().length, 9);
+  assert.ok(pictures().every((src) => String(src).startsWith('images/legend/jewel-')));
+  await view.post('deck.changed', { status: 'ok', deck: look('graphite') });
+  assert.ok(pictures().every((src) => String(src).startsWith('images/legend/graphite-')));
+  await view.press({ text: '1' });
+  assert.equal(view.findAll({ type: 'Collapsible' }).length, 1);
+  assert.ok(!view.find({ text: 'Needs you' }));
+  await view.press({ text: 'Back' });
+  assert.ok(view.find({ text: 'Needs you' }));
+  assert.deepEqual(view.errors, []);
+  await view.unmount();
+});
+
+test('no legend while the deck service is offline', async () => {
+  const host = mockHost({
+    requests: {
+      'deck.get': () => ({ status: 'offline' }),
+      'deck.panelSelect': () => ({ ok: true }),
+      'deck.panelView': () => ({ ok: true }),
+      'deck.panelLog': () => ({ ok: true }),
+    },
+  });
+  const view = await mount(panel, { host });
+  assert.ok(!view.find({ text: 'Needs you' }));
   assert.deepEqual(view.errors, []);
   await view.unmount();
 });
