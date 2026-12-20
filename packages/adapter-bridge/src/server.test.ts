@@ -57,6 +57,7 @@ const plugin = (await import(pluginPath.href)) as {
     get: () => Promise<Record<string, unknown>>;
     select: (on: boolean) => { ok: true };
     theme: (input: { keyTheme?: unknown }) => { ok: boolean; reason?: string };
+    language: (input: { language?: unknown }) => { ok: boolean; reason?: string };
     view: (on: boolean) => { ok: true };
     inView: () => boolean;
     viewAge: () => number | null;
@@ -1325,6 +1326,18 @@ describe('status bar button', () => {
     expect(plugin.statusBarItem(status)?.text).toBe(text);
   });
 
+  it('speaks the language the deck service reports, and English for one it does not know', () => {
+    const up = { state: 'connected', deck: { connected: true } };
+    expect(plugin.statusBarItem({ ...up, urgent: 2, language: 'pt' })?.text).toBe(
+      '2 precisam de você',
+    );
+    expect(plugin.statusBarItem({ ...up, urgent: 1, language: 'es' })?.text).toBe('1 te necesita');
+    expect(plugin.statusBarItem({ state: 'disconnected', deck: null, language: 'es' })?.text).toBe(
+      'Deck sin conexión',
+    );
+    expect(plugin.statusBarItem({ ...up, urgent: 1, language: 'fr' })?.text).toBe('1 need you');
+  });
+
   it('keeps the last text while connecting, so a reconnect does not flicker', () => {
     expect(plugin.statusBarItem({ state: 'connecting', deck: null })).toBeNull();
   });
@@ -1714,6 +1727,40 @@ describe('panel api: deck taps select keys in the panel', () => {
     b.down();
     expect(api.theme({ keyTheme: 'graphite' })).toEqual({ ok: false, reason: 'offline' });
     expect(b.sent).toHaveLength(1);
+  });
+});
+
+/** The Language select works as the Theme select: only to a B that reports a language, and only a known one. */
+describe('panel api: language', () => {
+  it('reaches B only once B reported a language, with a known language', () => {
+    const sent: unknown[] = [];
+    let up = true;
+    const api = plugin.createPanelApi({
+      status: () => ({ state: up ? 'connected' : 'disconnected', session: 1 }),
+      send: (m: unknown) => (sent.push(m), true),
+      ensure: async () => {},
+    });
+    const deck = {
+      v: PROTOCOL_VERSION,
+      type: 'deckState',
+      connected: true,
+      cols: 5,
+      rows: 3,
+      keys: [],
+    };
+    api.onMessage({ ...deck, appearance: { keyTheme: 'graphite', highContrast: false } });
+    expect(api.language({ language: 'pt' })).toEqual({ ok: false, reason: 'offline' });
+    api.onMessage({
+      ...deck,
+      appearance: { keyTheme: 'graphite', highContrast: false, language: 'en' },
+    });
+    expect(api.language({ language: 'fr' })).toEqual({ ok: false, reason: 'unknownLanguage' });
+    expect(sent).toEqual([]);
+    expect(api.language({ language: 'pt' })).toEqual({ ok: true });
+    expect(sent).toEqual([{ v: PROTOCOL_VERSION, type: 'setAppearance', language: 'pt' }]);
+    up = false;
+    expect(api.language({ language: 'es' })).toEqual({ ok: false, reason: 'offline' });
+    expect(sent).toHaveLength(1);
   });
 });
 

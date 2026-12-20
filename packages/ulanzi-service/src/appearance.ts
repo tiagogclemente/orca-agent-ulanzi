@@ -1,9 +1,18 @@
 // The key look the user picked (Property Inspector, Appearance) and the global settings it is stored in.
-import { KEY_THEMES, KeyTheme, type RenderOptions } from '@orca-agent-deck/core';
+import {
+  DEFAULT_LANGUAGE,
+  KEY_THEMES,
+  KeyTheme,
+  parseLanguage,
+  type Language,
+  type RenderOptions,
+} from '@orca-agent-deck/core';
 
 export interface Appearance {
   keyTheme: KeyTheme;
   highContrast: boolean;
+  /** The language of the key texts and the Orca panel. */
+  language: Language;
 }
 
 /**
@@ -11,7 +20,11 @@ export interface Appearance {
  * kept.
  * Core's `renderKey` still defaults to classic: the plugin always passes the theme.
  */
-export const DEFAULT_APPEARANCE: Appearance = { keyTheme: KeyTheme.Graphite, highContrast: false };
+export const DEFAULT_APPEARANCE: Appearance = {
+  keyTheme: KeyTheme.Graphite,
+  highContrast: false,
+  language: DEFAULT_LANGUAGE,
+};
 
 /** The appearance in global settings (or a PI message); a missing or unknown value falls back to the default. */
 export function parseAppearance(raw: unknown): Appearance {
@@ -20,6 +33,7 @@ export function parseAppearance(raw: unknown): Appearance {
   return {
     keyTheme: theme ?? DEFAULT_APPEARANCE.keyTheme,
     highContrast: o['highContrast'] === true,
+    language: parseLanguage(o['language']) ?? DEFAULT_APPEARANCE.language,
   };
 }
 
@@ -89,7 +103,11 @@ export class AppearanceState {
     await this.ready();
     const p = patch !== null && typeof patch === 'object' ? patch : {};
     const next = parseAppearance({ ...this.current, ...p });
-    if (next.keyTheme === this.current.keyTheme && next.highContrast === this.current.highContrast)
+    if (
+      next.keyTheme === this.current.keyTheme &&
+      next.highContrast === this.current.highContrast &&
+      next.language === this.current.language
+    )
       return;
     this.current = next;
     for (const l of this.listeners) l(next);

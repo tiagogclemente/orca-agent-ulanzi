@@ -47,3 +47,15 @@ it('every image the panel shows exists from the repository-root manifest', () =>
   expect(srcs.length).toBeGreaterThan(0);
   for (const src of srcs) expect(existsSync(join(root, src)), src).toBe(true);
 });
+
+/** The panel's legend shows one picture per state, theme and language (English at the top of legend/). */
+it('every legend picture exists in every theme and language', () => {
+  const states = ['needs_input', 'awaiting_reply', 'error', 'working', 'completed', 'idle'];
+  const more = ['cancelled', 'unreachable', 'focused'];
+  for (const lang of ['', 'pt/', 'es/'])
+    for (const theme of ['classic', 'graphite', 'jewel'])
+      for (const state of [...states, ...more]) {
+        const file = `orca-plugin/images/legend/${lang}${theme}-${state}.png`;
+        expect(existsSync(join(root, file)), file).toBe(true);
+      }
+});

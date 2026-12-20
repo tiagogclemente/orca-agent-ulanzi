@@ -1,4 +1,4 @@
-import { KEY_THEMES } from '@orca-agent-deck/core';
+import { KEY_THEMES, LANGUAGES } from '@orca-agent-deck/core';
 import { z } from 'zod';
 
 import { PROTOCOL_VERSION } from './version.ts';
@@ -65,8 +65,16 @@ export const openPanel = base('openPanel').extend({ requestId: z.string(), panel
 export const panelSelect = base('panelSelect').extend({ on: z.boolean() });
 /** The key looks B draws (its `KeyTheme`). */
 export const keyTheme = z.enum(KEY_THEMES);
-/** The Theme select of the Orca panel: B stores the key theme (as the key settings do) and pushes `deckState`. */
-export const setAppearance = base('setAppearance').extend({ keyTheme });
+/** The language of the keys and the panel (core's `Language`). */
+export const language = z.enum(LANGUAGES);
+/**
+ * The Theme or Language select of the Orca panel: B stores what is given (as the key settings do) and pushes
+ * `deckState`. Each field is optional, so a choice of one never resends the other; with neither, nothing changes.
+ */
+export const setAppearance = base('setAppearance').extend({
+  keyTheme: keyTheme.optional(),
+  language: language.optional(),
+});
 
 // B -> A
 /** First message on every connection: B's nonce. A answers with `auth`, B proves itself with `proof`. */
@@ -93,8 +101,10 @@ export const deckState = base('deckState').extend({
   layout: z.array(z.object({ key, kind: z.enum(['pane', 'status', 'attention', 'other']) })),
   /** What the Attention key counts: the panes that need you, on a key or not. */
   attention: z.object({ urgent: z.number().int().min(0) }),
-  /** How the keys look, once B has read its settings; absent from a B without the Theme select. */
-  appearance: z.object({ keyTheme, highContrast: z.boolean() }).optional(),
+  /** How the keys look and read, once B has read its settings; absent from a B without the Theme select. */
+  appearance: z
+    .object({ keyTheme, highContrast: z.boolean(), language: language.optional() })
+    .optional(),
   /** The panes the panel offers for a key (at most 200, the focused one first). */
   panes: z
     .array(

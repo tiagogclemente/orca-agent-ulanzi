@@ -16,6 +16,10 @@ First version of the fork for the Ulanzi D200. The Orca plugin and the key logic
 - `scripts/install-linux.sh` installs the service with the driver you choose.
 - The Orca CLI is also found at Orca's AppImage shim (`~/.config/orca/linux-orca-cli-shim/orca`), where the `orca`
   command on the PATH is the GNOME screen reader.
+- **Language: English, Portuguese or Spanish.** Pick it in the Agent Deck panel (Language, under Theme). The deck
+  keys (states, Status, Attention and Back), the panel, its key colours legend and Orca's status bar button change at
+  once. The deck service stores the choice with the theme. Until a deck service reports a language, the panel follows
+  Orca's own language. The command names in Orca's palette stay in English: the plugin manifest has no translations.
 
 ### Changed
 

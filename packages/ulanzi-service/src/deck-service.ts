@@ -1,5 +1,6 @@
 import {
   deckLayout,
+  deckText,
   driftClock,
   driftSeed,
   renderInfoKey,
@@ -7,6 +8,7 @@ import {
   spinnerAdvances,
   type DeckController,
   type InfoModel,
+  type Language,
   type LayoutCell,
   type SlotView,
 } from '@orca-agent-deck/core';
@@ -316,6 +318,7 @@ export class DeckService {
     const keys = s.keys();
     const now = Date.now();
     const look = this.o.appearance.options();
+    const lang = this.o.appearance.current.language;
     let working = 0;
     for (const k of keys) if (this.views.get(k.id)?.state === 'working') working++;
     if (s.animates && spinnerAdvances(this.tick, working)) this.spin++;
@@ -332,9 +335,13 @@ export class DeckService {
       if (k.kind === 'pane') {
         const v = this.views.get(k.id);
         if (!v) continue;
-        const shown = showHint ? { ...v, label: hint.text } : v;
+        const shown = showHint ? { ...v, label: deckText(hint.text, lang) } : v;
         svg = renderKey(
-          { ...shown, keyNumber: k.key === null ? undefined : String(k.key) },
+          {
+            ...shown,
+            line2: deckText(shown.line2, lang),
+            keyNumber: k.key === null ? undefined : String(k.key),
+          },
           { size: 144, spin: this.spin, drift, ...look },
         );
       } else {
@@ -342,10 +349,21 @@ export class DeckService {
           k.kind === 'status'
             ? (status ??= this.o.statusModel(c))
             : (attention ??= this.o.attentionModel(c));
-        svg = renderInfoKey(model, { size: 144, drift, ...look });
+        svg = renderInfoKey(infoIn(model, lang), { size: 144, drift, ...look });
       }
       frame.set(k.id, this.png.render(svg));
     }
     await s.draw(frame);
   }
+}
+
+/** An info key's texts in `lang` (the logic writes them in English). */
+function infoIn(m: InfoModel, lang: Language): InfoModel {
+  if (lang === 'en') return m;
+  return {
+    ...m,
+    caption: deckText(m.caption, lang),
+    ...(m.short === undefined ? {} : { short: deckText(m.short, lang) }),
+    ...(m.heading === undefined ? {} : { heading: deckText(m.heading, lang) }),
+  };
 }
