@@ -62,14 +62,22 @@ pnpm orca:build         # orca-plugin/main.mjs
 
 ### Branches and CI
 
-Work goes `feature/* -> staging -> main`. Open a pull request into `staging`; `main` takes pull requests from
-`staging` only, and CI fails any other pull request into `main`. CI (`.github/workflows/ci.yml`) runs on pull requests
-and on pushes to `staging` and `main`:
+Only `main` and `staging` live on; every other branch is a work branch and goes away once merged.
+
+1. Start every change on a work branch made from `staging` (`git switch -c feat/x origin/staging`).
+2. When it is done, open a pull request into `staging`. Merge it once CI and the review pass.
+3. To release, raise the version first, in a work branch like any change: both manifests, the packages and a
+   CHANGELOG section (a test checks they agree). Then open the pull request `staging -> main`.
+4. The merge into `main` is the release: CI tags it `vX.Y.Z`, and Orca's plugin list picks up that tag.
+
+CI (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `staging` and `main`:
 
 - `check`: lint, typecheck, unit and integration tests, the Orca plugin bundle freshness, the builds, image metadata;
 - `eol`: every text file stays LF in a Windows clone (`scripts/ci/check-eol.sh`, with a self-test);
 - `secrets`: gitleaks over the whole history (`scripts/ci/scan-secrets.sh`, with a self-test);
-- `branch-flow`: pull requests into `main` come from `staging`.
+- `branch-flow`: pull requests into `main` come from `staging`, with a version that has no tag yet;
+- `release-tag`: a push to `main` tags its version (`scripts/ci/release-tag.sh`), and fails if `main` moved without
+  a new version.
 
 `.github/workflows/claude-review.yml` reviews pull requests into `staging` or `main` with Claude when the
 `ANTHROPIC_API_KEY` secret is set. It comments and never fails the pull request.
