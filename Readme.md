@@ -60,6 +60,20 @@ pnpm ustudio:build      # the Ulanzi Studio plugin bundle
 pnpm orca:build         # orca-plugin/main.mjs
 ```
 
+### Branches and CI
+
+Work goes `feature/* -> staging -> main`. Open a pull request into `staging`; `main` takes pull requests from
+`staging` only, and CI fails any other pull request into `main`. CI (`.github/workflows/ci.yml`) runs on pull requests
+and on pushes to `staging` and `main`:
+
+- `check`: lint, typecheck, unit and integration tests, the Orca plugin bundle freshness, the builds, image metadata;
+- `eol`: every text file stays LF in a Windows clone (`scripts/ci/check-eol.sh`, with a self-test);
+- `secrets`: gitleaks over the whole history (`scripts/ci/scan-secrets.sh`, with a self-test);
+- `branch-flow`: pull requests into `main` come from `staging`.
+
+`.github/workflows/claude-review.yml` reviews pull requests into `staging` or `main` with Claude when the
+`ANTHROPIC_API_KEY` secret is set. It comments and never fails the pull request.
+
 Architecture of the shared parts: [docs/architecture.md](docs/architecture.md) (written for the Stream Deck original;
 the deck service takes the place of "plugin B").
 
