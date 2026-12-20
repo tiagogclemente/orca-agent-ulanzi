@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
@@ -35,4 +35,15 @@ it('the repository-root manifest carries the same contributions, with panel file
       entry: `orca-plugin/${p.entry}`,
     })),
   });
+});
+
+/**
+ * Orca reads a panel `Image` src from the folder of the manifest it installed, the repository root. A src written
+ * against orca-plugin/ instead passes in a development load of that folder and breaks once installed (1.1.0 legend).
+ */
+it('every image the panel shows exists from the repository-root manifest', () => {
+  const panel = readFileSync(join(root, 'orca-plugin/panel.jsx'), 'utf8');
+  const srcs = [...panel.matchAll(/<Image\s+src=\{?[`'"]([^`'"$]+)/g)].map((m) => m[1] ?? '');
+  expect(srcs.length).toBeGreaterThan(0);
+  for (const src of srcs) expect(existsSync(join(root, src)), src).toBe(true);
 });

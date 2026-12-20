@@ -10,7 +10,7 @@ export const MAX_LINE = 256 * 1024;
 /** macOS takes 104 bytes for a socket path, Linux 108: anything longer is refused before the OS truncates it. */
 export const SOCKET_PATH_MAX = 100;
 
-/** Every Agent Deck for Orca pipe name starts so; the user name follows. */
+/** Every Agent Deck for Ulanzi pipe name starts so; the user name follows. */
 export const PIPE_PREFIX = '\\\\.\\pipe\\orca-ulanzi-';
 /** The Windows pipe of this user: `\\.\pipe\orca-ulanzi-<user>`, the user name kept to `[A-Za-z0-9_-]`. */
 export const pipeName = (user: string): string =>

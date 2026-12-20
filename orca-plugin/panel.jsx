@@ -266,8 +266,10 @@ function Theme({ appearance }) {
 }
 
 /**
- * What each key colour means, in the order of urgency. `file` names the key picture in images/legend (drawn by
- * packages/ulanzi-service/scripts/showcase.ts with the deck's own renderer), one set per theme.
+ * What each key colour means, in the order of urgency. `file` names the key picture in orca-plugin/images/legend (drawn
+ * by packages/ulanzi-service/scripts/showcase.ts with the deck's own renderer), one set per theme. An `Image` src is
+ * read from the plugin root, the folder of the manifest Orca installed: the repository root (`orca-plugin.json`), so
+ * the path starts with `orca-plugin/`. Load the plugin for development from the repository root too.
  */
 const LEGEND = [
   {
@@ -303,7 +305,12 @@ function Legend({ keyTheme, open }) {
       <Box gap="sm">
         {LEGEND.map((e) => (
           <Box key={e.file} direction="row" gap="sm" align="center">
-            <Image src={`images/legend/${theme}-${e.file}.png`} alt="" size="xs" rounded />
+            <Image
+              src={`orca-plugin/images/legend/${theme}-${e.file}.png`}
+              alt=""
+              size="xs"
+              rounded
+            />
             <Box minWidth={0}>
               <Text size="xs" weight="medium">
                 {e.title}

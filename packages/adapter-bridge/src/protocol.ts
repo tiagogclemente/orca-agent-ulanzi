@@ -9,7 +9,7 @@ import { PROTOCOL_VERSION } from './version.ts';
  */
 export { PROTOCOL_VERSION };
 
-/** Thrown for a message whose major `v` we do not speak; B shows "update Agent Deck for Orca plugin". */
+/** Thrown for a message whose major `v` we do not speak; B shows "update Agent Deck for Ulanzi plugin". */
 export class UnsupportedVersionError extends Error {
   readonly received: unknown;
   constructor(received: unknown) {

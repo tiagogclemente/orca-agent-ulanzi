@@ -138,7 +138,7 @@ export function runChecks(f: DoctorFacts): Check[] {
             id: 'orca-version',
             label: 'Orca version',
             result: 'fail',
-            reason: `Orca ${f.orcaVersion ?? '?'} is older than Agent Deck for Orca supports`,
+            reason: `Orca ${f.orcaVersion ?? '?'} is older than Agent Deck for Ulanzi supports`,
             caption: `Orca ${f.orcaVersion ?? ''} too old`.trim(),
             hint: 'Update Orca',
           }
@@ -158,9 +158,9 @@ export function runChecks(f: DoctorFacts): Check[] {
       label: 'Orca response',
       result: 'fail',
       reason:
-        'Orca answered, but a listing did not match what Agent Deck for Orca expects; the keys show the last good read (the plugin log names the field)',
+        'Orca answered, but a listing did not match what Agent Deck for Ulanzi expects; the keys show the last good read (the plugin log names the field)',
       caption: 'unexpected Orca response',
-      hint: 'Update Agent Deck for Orca, or report the plugin log line',
+      hint: 'Update Agent Deck for Ulanzi, or report the plugin log line',
     });
   }
 
@@ -229,8 +229,8 @@ export function runChecks(f: DoctorFacts): Check[] {
       result: 'warn',
       reason:
         'The Orca plugin and the Stream Deck plugin do not speak the same bridge version, so the Orca plugin cannot connect; the deck works with slower, polled status',
-      caption: 'Update Agent Deck for Orca',
-      hint: 'Update Agent Deck for Orca: both plugins must come from the same release (the older one needs the update)',
+      caption: 'Update Agent Deck for Ulanzi',
+      hint: 'Update Agent Deck for Ulanzi: both plugins must come from the same release (the older one needs the update)',
     });
   } else if (f.orcaPlugin === 'missing') {
     checks.push({
@@ -238,7 +238,7 @@ export function runChecks(f: DoctorFacts): Check[] {
       label: 'Orca plugin',
       result: 'warn',
       reason:
-        'The Agent Deck for Orca plugin is not installed (or is disabled) in Orca; the deck works with slower, polled status',
+        'The Agent Deck for Ulanzi plugin is not installed (or is disabled) in Orca; the deck works with slower, polled status',
       caption: 'Install the Orca plugin',
       hint: 'Install it in Orca with the link, accept its access consent, then run "Agent Deck: Show status"',
       fix: { action: 'open-url', label: 'Install the Orca plugin', url: ORCA_PLUGIN_INSTALL_URL },
@@ -351,7 +351,7 @@ export function runChecks(f: DoctorFacts): Check[] {
               result: 'warn',
               reason: 'No connected device has a Pane slot key on its page',
               caption: 'no pane slots',
-              hint: 'Install the Agent Deck for Orca profile, or drag Pane slot keys onto a page',
+              hint: 'Install the Agent Deck for Ulanzi profile, or drag Pane slot keys onto a page',
               fix: { action: 'install-profile', label: 'Install profile' },
             }
           : {

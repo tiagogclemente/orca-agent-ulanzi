@@ -1,4 +1,4 @@
-// Shared by the replay runners: a run must leave the real working tree and the real Agent Deck for Orca data dir
+// Shared by the replay runners: a run must leave the real working tree and the real Agent Deck for Ulanzi data dir
 // (`~/.orca-ulanzi`, `%APPDATA%\orca-ulanzi`) as it found them. Plugin A once wrote its log there from a test.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { deckDataDir } from '../packages/adapter-bridge/src/index.ts';
 
 const root = resolve(import.meta.dirname, '..');
 
-/** The pid in the real `bridge.json`, when that process is alive: a running Agent Deck for Orca owns the dir. */
+/** The pid in the real `bridge.json`, when that process is alive: a running Agent Deck for Ulanzi owns the dir. */
 function liveOwner(dir: string): number | null {
   try {
     const pid = (JSON.parse(readFileSync(join(dir, 'bridge.json'), 'utf8')) as { pid?: unknown })
@@ -29,7 +29,7 @@ export function snapshotRealState(): { dataDir: string; git: string | null; note
     return {
       dataDir: dir,
       git: gitStatus(),
-      note: `real data dir not compared: in use by a running Agent Deck for Orca (pid ${owner}); every child ran with its own HOME`,
+      note: `real data dir not compared: in use by a running Agent Deck for Ulanzi (pid ${owner}); every child ran with its own HOME`,
     };
   const now = Date.now();
   const files = existsSync(dir)
@@ -71,7 +71,7 @@ export function changedRealState(
     out.push(`the run changed the working tree:\n${after.git}`);
   if (before.dataDir !== after.dataDir)
     out.push(
-      `the run changed the real Agent Deck for Orca data dir (or a running Agent Deck for Orca wrote to it meanwhile):\n--- before\n${before.dataDir}\n--- after\n${after.dataDir}`,
+      `the run changed the real Agent Deck for Ulanzi data dir (or a running Agent Deck for Ulanzi wrote to it meanwhile):\n--- before\n${before.dataDir}\n--- after\n${after.dataDir}`,
     );
   return out;
 }
