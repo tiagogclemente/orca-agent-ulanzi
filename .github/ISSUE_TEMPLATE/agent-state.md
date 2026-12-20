@@ -3,7 +3,7 @@ name: Wrong agent state on a key
 about: A key shows the wrong state (stays grey, never turns green, wrong harness)
 ---
 
-- Agent Deck for Orca version:
+- Agent Deck for Ulanzi version:
 - Orca version:
 - Harness and version (Claude Code / Codex / Pi):
 - Pane type (local / SSH / paired server / tmux):

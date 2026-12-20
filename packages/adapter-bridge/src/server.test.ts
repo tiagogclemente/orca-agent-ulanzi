@@ -877,7 +877,7 @@ describe('plugin A against a hostile peer on the bridge socket', () => {
       state: 'b-not-running',
       versionNote: `B speaks bridge 1, this plugin ${PROTOCOL_VERSION}`,
     });
-    expect(logs.join('\n')).toContain('update Agent Deck for Orca');
+    expect(logs.join('\n')).toContain('update Agent Deck for Ulanzi');
     a.stop();
   });
 });
@@ -900,7 +900,7 @@ describe('plugin A client against the real server', () => {
     const { versionNote } = a.status() as { state: string; versionNote?: string | null };
     expect(versionNote).toBe(`B speaks bridge 1, this plugin ${PROTOCOL_VERSION}`);
     expect(logs.join('\n')).toContain('B speaks bridge 1');
-    expect(logs.join('\n')).toContain('update Agent Deck for Orca');
+    expect(logs.join('\n')).toContain('update Agent Deck for Ulanzi');
     expect(plugin.statusBarItem({ ...a.status(), deck: null })?.text).toBe('Update Agent Deck');
     a.stop();
   });

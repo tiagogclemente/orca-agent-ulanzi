@@ -18,7 +18,7 @@ try {
 const stage = mkdtempSync(join(tmpdir(), 'panel-test-stage-'));
 for (const f of ['panel.jsx', 'orca-plugin.json'])
   copyFileSync(join(root, 'orca-plugin', f), join(stage, f));
-cpSync(join(root, 'orca-plugin/images'), join(stage, 'images'), { recursive: true });
+cpSync(join(root, 'orca-plugin/images'), join(stage, 'orca-plugin/images'), { recursive: true });
 copyFileSync(join(root, 'test/panel/panel.test.mjs'), join(stage, 'panel.test.mjs'));
 const r = spawnSync(bin, ['plugin', 'test', stage], { stdio: 'inherit' });
 rmSync(stage, { recursive: true, force: true });

@@ -14,7 +14,7 @@ export function statusSummary({ state, deck, seen, tracked, ago, versionNote = n
     ? 'no deck service link'
     : `deck service ${deck.connected ? 'connected' : 'not connected'}, ${deck.devices.length} device(s)`;
   const tail = ' Log: ~/.orca-ulanzi/plugin-a.log';
-  const update = versionNote ? 'Update Agent Deck for Orca. ' : '';
+  const update = versionNote ? 'Update Agent Deck for Ulanzi. ' : '';
   const body = `${update}${stateLabel[state] ?? state}. ${link}. Events ${seen.status} (${seen.forwarded} fwd), last ${ago(seen.lastAt)}; ${tracked} pane(s).`;
   return body.slice(0, 200 - tail.length) + tail;
 }

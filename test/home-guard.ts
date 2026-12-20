@@ -1,5 +1,5 @@
 // Vitest globalSetup for the unit and integration suites: the run gets a temp home, so nothing a test does can reach
-// the real Agent Deck for Orca data dir (`~/.orca-ulanzi`, `%APPDATA%\orca-ulanzi`). Plugin A once wrote its log there
+// the real Agent Deck for Ulanzi data dir (`~/.orca-ulanzi`, `%APPDATA%\orca-ulanzi`). Plugin A once wrote its log there
 // from a test that restored HOME before A's queued writes ran.
 // Tests that need a data dir point HOME/APPDATA at their own temp dir. Anything that lands in this run's home instead
 // means a test wrote outside its own dir (or after it restored the env), and fails the run.
@@ -28,7 +28,7 @@ export default function setup(): () => void {
     rmSync(home, { recursive: true, force: true });
     if (leaked.length > 0)
       throw new Error(
-        `a test wrote to the default Agent Deck for Orca data dir instead of its own temp dir:\n${listing.join('\n')}`,
+        `a test wrote to the default Agent Deck for Ulanzi data dir instead of its own temp dir:\n${listing.join('\n')}`,
       );
   };
 }

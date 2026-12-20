@@ -26,6 +26,13 @@ First version of the fork for the Ulanzi D200. The Orca plugin and the key logic
 - Texts in the Orca plugin name the deck service and the Ulanzi deck instead of the Stream Deck.
 - The Orca plugin's listing images show a Ulanzi D200, drawn by the key renderer (`packages/ulanzi-service/scripts/showcase.ts`), instead of a Stream Deck.
 
+### Fixed
+
+- The Key colours legend showed broken pictures once installed: the image paths were read from `orca-plugin/`, the
+  development folder, and not from the repository root that Orca installs. A test now checks every panel image path
+  from the root manifest. Load the plugin for development from the repository root (`orca plugin dev load .`).
+- Logs, key captions and diagnostics say "Agent Deck for Ulanzi" instead of the original plugin's name.
+
 ### Removed
 
 - The Stream Deck plugin, its host replays, its release packaging and the Orca catalog of the original.
