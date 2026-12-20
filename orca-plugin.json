@@ -61,7 +61,7 @@
       {
         "id": "deck",
         "title": "Agent Deck",
-        "icon": "agent",
+        "icon": "layers",
         "entry": "orca-plugin/panel.jsx",
         "ui": "components"
       }

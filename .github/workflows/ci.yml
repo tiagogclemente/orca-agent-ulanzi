@@ -1,9 +1,48 @@
+# CI of orca-agent-ulanzi.
+#
+# BRANCH FLOW: feature/* -> staging -> main.
+#   - `staging` collects the merged work and gets its own run on every push;
+#   - `main` is the published branch and takes a pull request from `staging` only (job `branch-flow`);
+#   - pull requests run every check below.
+# Runs on pull requests and on pushes to `staging` and `main`; a push to any other branch runs nothing.
+#
+# No job reads a secret. Network use beyond the runner: pnpm packages, the pinned gitleaks release (checksum
+# checked) and apt for exiftool.
+
 name: CI
 on:
-  push:
   pull_request:
+    branches: [main, staging]
+  push:
+    branches: [main, staging]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  # Fails only on a pull request into `main` whose source is not `staging`. The way back (`main -> staging`, to
+  # sync) is allowed. Limit: where a feature branch was born is not checked, only where each merge goes.
+  branch-flow:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull requests into main come from staging
+        env:
+          TARGET: ${{ github.base_ref }}
+          SOURCE: ${{ github.head_ref }}
+        run: |
+          echo "PR: $SOURCE -> $TARGET"
+          if [ "$TARGET" = "main" ] && [ "$SOURCE" != "staging" ]; then
+            echo "::error::A pull request into main is accepted from staging only (source here: $SOURCE)."
+            echo "The flow is feature/* -> staging -> main. Merge $SOURCE into staging, then open staging -> main."
+            exit 1
+          fi
+          echo "OK: $SOURCE -> $TARGET follows the flow."
+
   check:
     runs-on: ubuntu-latest
     steps:
@@ -19,6 +58,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # The committed Orca plugin bundle must be a fresh build of its sources.
       - run: pnpm orca:check
       - run: pnpm service:build
       # The end-to-end test runs the built Ulanzi Studio plugin against a fake Ulanzi Studio.
@@ -29,3 +69,21 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y libimage-exiftool-perl
           scripts/check-image-metadata.sh
+
+  # Files compared byte for byte (the Orca plugin bundle) and the daemon patches must stay LF in a Windows clone
+  # (core.autocrlf=true); the runner is Linux and would not see the change, so the check simulates that clone.
+  eol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/ci/check-eol.sh --self-test
+      - run: scripts/ci/check-eol.sh
+
+  # The whole history, with a self-test that proves the scan still finds a planted key.
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: scripts/ci/scan-secrets.sh
