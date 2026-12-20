@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import {
@@ -7,6 +7,7 @@ import {
   renderInfoKey,
   renderKey,
   statusInfo,
+  type DeckState,
   type KeyModel,
 } from '../../core/src/index.ts';
 import { BACK_SVG } from '../src/service.ts';
@@ -139,6 +140,44 @@ function write(name: string, svg: string): void {
   console.log(`wrote orca-plugin/images/${name}`);
 }
 
+/** The states the Agent Deck panel's legend explains, with the caption their key shows. */
+export const LEGEND: { state: DeckState; caption: string; focused?: boolean }[] = [
+  { state: 'needs_input', caption: 'needs you' },
+  { state: 'awaiting_reply', caption: 'asks you' },
+  { state: 'error', caption: 'error' },
+  { state: 'working', caption: 'working' },
+  { state: 'completed', caption: 'done' },
+  { state: 'idle', caption: 'idle' },
+  { state: 'cancelled', caption: 'stopped' },
+  { state: 'unreachable', caption: 'host down' },
+  { state: 'working', caption: 'working', focused: true },
+];
+
+/** File name of a legend picture in orca-plugin/images/legend, as the panel builds it. */
+export const legendFile = (theme: KeyTheme, e: (typeof LEGEND)[number]): string =>
+  `${theme}-${e.focused ? 'focused' : e.state}.png`;
+
+/** One small key per legend state and theme, for the Agent Deck panel (orca-plugin/images/legend). */
+function legend(): void {
+  const dir = join(IMAGES, 'legend');
+  mkdirSync(dir, { recursive: true });
+  for (const theme of [KeyTheme.Classic, KeyTheme.Graphite, KeyTheme.Jewel])
+    for (const e of LEGEND) {
+      const svg = renderKey(
+        { state: e.state, label: '', line2: e.caption, focused: e.focused ?? false },
+        { size: 144, theme },
+      );
+      const png = new Resvg(svg, {
+        fitTo: { mode: 'width', value: 96 },
+        font: { loadSystemFonts: true },
+      })
+        .render()
+        .asPng();
+      writeFileSync(join(dir, legendFile(theme, e)), png);
+    }
+  console.log('wrote orca-plugin/images/legend');
+}
+
 /**
  * Draws the Orca plugin's listing images with the service's own key renderer: the cover and the deck in the Graphite
  * and Jewel themes. The panes are made up. Run from packages/ulanzi-service: node scripts/showcase.ts
@@ -147,6 +186,7 @@ function main(): void {
   write('cover.png', cover());
   write('deck.png', deckPicture(KeyTheme.Graphite, 1920, 1200));
   write('deck-jewel.png', deckPicture(KeyTheme.Jewel, 1920, 1200));
+  legend();
 }
 
 main();

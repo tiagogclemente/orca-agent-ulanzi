@@ -10,7 +10,9 @@ import {
   atom,
   Box,
   Button,
+  Collapsible,
   Heading,
+  Image,
   Input,
   List,
   ListItem,
@@ -260,6 +262,60 @@ function Theme({ appearance }) {
           });
       }}
     />
+  );
+}
+
+/**
+ * What each key colour means, in the order of urgency. `file` names the key picture in images/legend (drawn by
+ * packages/ulanzi-service/scripts/showcase.ts with the deck's own renderer), one set per theme.
+ */
+const LEGEND = [
+  {
+    file: 'needs_input',
+    title: 'Needs you',
+    meaning: 'Waiting for your input, such as a permission.',
+  },
+  {
+    file: 'awaiting_reply',
+    title: 'Asks you',
+    meaning: 'Asked you a question and waits for the answer.',
+  },
+  { file: 'error', title: 'Error', meaning: 'Stopped on an error.' },
+  { file: 'working', title: 'Working', meaning: 'Busy. Nothing for you to do.' },
+  { file: 'completed', title: 'Done', meaning: 'Finished its task.' },
+  { file: 'idle', title: 'Idle', meaning: 'Pane open, nothing running.' },
+  { file: 'cancelled', title: 'Stopped', meaning: 'The agent was stopped.' },
+  { file: 'unreachable', title: 'Host down', meaning: 'Its remote machine cannot be reached.' },
+  { file: 'focused', title: 'White frame', meaning: 'The pane selected in Orca now.' },
+];
+const LEGEND_THEMES = new Set(['classic', 'graphite', 'jewel']);
+
+/**
+ * The key colours of the theme in use (a theme just picked shows at once), each with a key picture and its meaning.
+ * Open on the bare grid; one folded line while a key's details are open, so the pane list keeps its room.
+ */
+function Legend({ keyTheme, open }) {
+  const picked = read(themePicked);
+  const shown = picked && Date.now() - picked.at < THEME_PICK_MS ? picked.value : keyTheme;
+  const theme = LEGEND_THEMES.has(shown) ? shown : 'graphite';
+  return (
+    <Collapsible key={open ? 'open' : 'closed'} title="Key colours" defaultOpen={open}>
+      <Box gap="sm">
+        {LEGEND.map((e) => (
+          <Box key={e.file} direction="row" gap="sm" align="center">
+            <Image src={`images/legend/${theme}-${e.file}.png`} alt="" size="xs" rounded />
+            <Box minWidth={0}>
+              <Text size="xs" weight="medium">
+                {e.title}
+              </Text>
+              <Text size="xs" muted>
+                {e.meaning}
+              </Text>
+            </Box>
+          </Box>
+        ))}
+      </Box>
+    </Collapsible>
   );
 }
 
@@ -561,6 +617,7 @@ export default function Panel() {
       {live ? <Grid deck={v.deck} /> : null}
       {v?.status === 'ok' && v.deck.appearance ? <Theme appearance={v.deck.appearance} /> : null}
       {last ? <Text size="xs">{last}</Text> : null}
+      {v?.status === 'ok' ? <Legend keyTheme={v.deck.appearance?.keyTheme} open={!k} /> : null}
       {live && k ? <Separator /> : null}
       {live && k ? <Details deck={v.deck} k={k} /> : null}
     </Box>

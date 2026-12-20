@@ -19,6 +19,8 @@ First version of the fork for the Ulanzi D200. The Orca plugin and the key logic
 
 ### Changed
 
+- The Agent Deck panel shows a **Key colours** legend: each state with a picture of its key in the theme in use and what it means. It is open on the bare grid and folds to one line while a key's details are open.
+- The panel's icon in Orca's sidebar is `layers` instead of the robot (`agent`), which other plugins use too.
 - Plugin id `tiagogclemente.agent-ulanzi`, data folder `~/.orca-ulanzi` and shortcut Ctrl+Alt+U, so the fork and the
   original can be installed side by side.
 - Texts in the Orca plugin name the deck service and the Ulanzi deck instead of the Stream Deck.
