@@ -718,6 +718,26 @@ test('no Theme select before B reports the stored theme, or for a Stream Deck pl
   await view.unmount();
 });
 
+test("a coordinator's row says its workers, and a worker's row its task", async () => {
+  const deck = deckOf(5, 3);
+  deck.panes[0] = { ...deck.panes[0], parallel: { working: 2, waiting: 1, total: 3 } };
+  deck.panes[1] = { ...deck.panes[1], task: 'Fix the tests' };
+  const host = mockHost({
+    requests: {
+      'deck.get': () => ({ status: 'ok', deck }),
+      'deck.panelSelect': () => ({ ok: true }),
+      'deck.panelView': () => ({ ok: true }),
+      'deck.panelLog': () => ({ ok: true }),
+    },
+  });
+  const view = await mount(panel, { host });
+  await view.press({ text: '2' });
+  assert.ok(view.find({ text: /1 worker needs you · 2 of 3 in parallel/ }));
+  assert.ok(view.find({ text: /Task: Fix the tests/ }));
+  assert.deepEqual(view.errors, []);
+  await view.unmount();
+});
+
 test('the Language select shows the stored language, sends a pick and the panel speaks it', async () => {
   const sent = [];
   const look = (language) =>

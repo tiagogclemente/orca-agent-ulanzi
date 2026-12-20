@@ -89,6 +89,10 @@ export const agentEntry = z.object({
   mainAgent: z
     .object({ state: z.string(), outcome: z.string().nullish(), stateStartedAt: z.number() })
     .nullish(),
+  /** The pane whose agent started this one through Orca's orchestration (a worker), any agent vendor. */
+  parentPaneKey: z.string().nullish(),
+  /** The task Orca dispatched to this worker. */
+  taskTitle: z.string().nullish(),
 });
 
 export const worktreePsResponse = envelope(

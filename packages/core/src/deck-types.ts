@@ -32,6 +32,18 @@ export interface SlotView {
   host?: string | null;
   /** Orca has this pane selected (local panes only: Orca does not publish remote focus). */
   focused?: boolean;
+  /** The workers this pane's agent started through Orca (`Snapshot.links`), when it has any. */
+  parallel?: Parallel;
+}
+
+/** A pane's workers, by what they do now: still open ones only. */
+export interface Parallel {
+  /** Workers whose agent is working. */
+  working: number;
+  /** Workers that need the user (a permission or a question). */
+  waiting: number;
+  /** Every open worker, finished ones included. */
+  total: number;
 }
 
 /** What the Property Inspector shows for one slot. */

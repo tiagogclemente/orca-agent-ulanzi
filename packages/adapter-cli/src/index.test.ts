@@ -667,3 +667,47 @@ it('reads repo list at most once a minute per Orca, and keeps the order when a r
   expect(calls.filter((c) => c.startsWith('repo list'))).toHaveLength(2);
   expect(bySidebar(s.panes)[0]).toBe('w-r2/x:1');
 });
+
+/** Orca's `parentPaneKey` (a worker started by another pane's agent) and its task become the snapshot's links. */
+it('reads which panes a coordinator started, with their tasks, whatever the agent', async () => {
+  const agent = (paneKey: string, over: object = {}) => ({
+    paneKey,
+    state: 'working',
+    stateStartedAt: 1,
+    ...over,
+  });
+  const exec: Exec = async (args) => {
+    const k = args.slice(0, 2).join(' ');
+    if (k === 'host list') return JSON.stringify({ ok: true, result: { hosts: [] } });
+    if (k === 'worktree ps')
+      return JSON.stringify({
+        ok: true,
+        result: {
+          worktrees: [
+            {
+              worktreeId: 'w',
+              agents: [
+                agent('p:1', {
+                  agentType: 'claude',
+                  mainAgent: { state: 'done', stateStartedAt: 1 },
+                }),
+                agent('w:1', {
+                  agentType: 'codex',
+                  parentPaneKey: 'p:1',
+                  taskTitle: 'Fix the tests',
+                }),
+                agent('w:2', { agentType: 'cursor', parentPaneKey: 'p:1', taskTitle: null }),
+              ],
+            },
+          ],
+        },
+      });
+    if (k === 'terminal list') return JSON.stringify({ ok: true, result: { terminals: [] } });
+    throw new Error(`unexpected ${k}`);
+  };
+  const s = await new CliAdapter(exec).snapshot();
+  expect(s.links).toEqual([
+    { paneKey: 'w:1', parentPaneKey: 'p:1', taskTitle: 'Fix the tests' },
+    { paneKey: 'w:2', parentPaneKey: 'p:1', taskTitle: null },
+  ]);
+});

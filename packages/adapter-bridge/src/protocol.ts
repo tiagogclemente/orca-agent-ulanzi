@@ -130,6 +130,16 @@ export const deckState = base('deckState').extend({
         lastPressed: z.boolean().optional(),
         /** The 1-based key the pane is on, when it is on one. */
         onKey: z.number().int().min(1).optional(),
+        /** The workers its agent started through Orca: working, needing the user, and open in all. */
+        parallel: z
+          .object({
+            working: z.number().int().min(0),
+            waiting: z.number().int().min(0),
+            total: z.number().int().min(1),
+          })
+          .optional(),
+        /** The task Orca dispatched to it, when it is a worker. */
+        task: z.string().optional(),
       }),
     )
     .optional(),
